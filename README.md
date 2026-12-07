@@ -129,6 +129,29 @@ one sample every H days (no overlapping windows). Rule chosen on 2013–2021, ch
 rules always looks better in-sample than it is. The dashboard keeps the dominance chart as market context only,
 not as a signal.
 
+## Research: what happens around Fed decisions and CPI releases?
+
+`research/exp_macro.py`: 78 scheduled FOMC decisions (14:00 ET) and 118 CPI releases (08:30 ET), 2017–2026
+(dates in `research/macro_events.csv`, from federalreserve.gov and ALFRED), against Binance BTC and ETH hourly.
+Each event is compared with the same weekday and hour in the four weeks before it, with no other release nearby.
+
+- **Direction before the release: no reliable drift.** BTC tends to drift up in the 24h before a Fed decision
+  (+0.95% vs +0.23% usually in 2017–2021, +0.37% vs +0.08% since 2022), but it never reaches significance (t below 1).
+- **Calm before:** volatility in the hours before is ~10–15% below the usual for that hour, in both periods.
+- **Storm after, since 2022:** realised volatility in the 4 hours after a Fed decision:
+
+| BTC, 4h after FOMC | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|
+| × usual (median) | 0.78 | 0.60 | 2.87 | 2.06 | 2.72 | 2.51 | 2.41 | 1.45 | 1.77 |
+| larger than usual | 38% | 25% | 57% | 88% | 100% | 100% | 88% | 88% | 86% |
+
+  CPI: the first hour after the release is ~2× the usual for BTC and ~2.7× for ETH since 2022 (69% and 83% of releases).
+  Before 2020 macro releases did not move crypto; now they reliably do.
+- **Funding:** traders do not visibly change sides on Binance before the releases (no change in BTC funding).
+
+Use: a turbulence warning known days in advance. It does not say which way, so it is about risk (margin on each
+leg of a carry trade, stop distances), not direction.
+
 ## Run it
 
 ```bash

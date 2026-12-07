@@ -20,5 +20,6 @@ CG_KEY = os.getenv('COINGECKO_API_KEY', '')
 CG_PLAN = os.getenv('COINGECKO_PLAN', 'demo')
 CG_BASE, CG_HEADER = (('https://pro-api.coingecko.com/api/v3', 'x-cg-pro-api-key') if CG_PLAN == 'pro'
                       else ('https://api.coingecko.com/api/v3', 'x-cg-demo-api-key'))
+FRED_KEY = os.getenv('FRED_API_KEY', '')
 DATA = Path(os.getenv('RADAR_DATA_DIR', ROOT / 'data'))
 HOURS_PER_YEAR = 24 * 365

@@ -27,6 +27,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 HERE = Path(__file__).resolve().parent
 CACHE = DATA / 'cache'
 CACHE.mkdir(parents=True, exist_ok=True)
+KINDS = sys.argv[1].split(',') if len(sys.argv) > 1 else ['FOMC', 'CPI', 'Payrolls', 'PCE', 'GDP']
 
 
 def klines(sym):
@@ -138,7 +139,7 @@ def main():
         lc = (c.apply(math.log) * 100 / 100)       # log price; differences * 100 = % log return
         lc = lc.to_dict()
         r1 = c.apply(math.log).diff() * 100
-        for kind in ('FOMC', 'CPI'):
+        for kind in KINDS:
             e = ev[ev.event == kind]
             print(f'\n=== {sym} around {kind} ({len(e)} scheduled releases) ===')
             best = None
@@ -156,7 +157,7 @@ def main():
                     report(study(lc, r1, sub, kind, all_hours, pre_h, post_h), lab)
     # 4) funding: average BTC funding in the 24h before vs days -7..-2
     print('\n=== BTC funding before releases (Binance, % per 8h; 0.01 = neutral) ===')
-    for kind in ('FOMC', 'CPI'):
+    for kind in KINDS:
         ch = []
         for t0 in ev[ev.event == kind].hour:
             near = fund.loc[t0 - pd.Timedelta(hours=24): t0 - pd.Timedelta(hours=1)]

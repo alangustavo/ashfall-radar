@@ -147,9 +147,12 @@ Each event is compared with the same weekday and hour in the four weeks before i
 
   CPI: the first hour after the release is ~2× the usual for BTC and ~2.7× for ETH since 2022 (69% and 83% of releases).
   Before 2020 macro releases did not move crypto; now they reliably do.
+- **Other releases** (FRED release calendar, 2022–2026, first hour after vs usual): jobs report BTC 1.9× (above
+  usual in 70%), PCE inflation 1.3× (63%), GDP no effect.
 - **Funding:** traders do not visibly change sides on Binance before the releases (no change in BTC funding).
 
-Use: a turbulence warning known days in advance. It does not say which way, so it is about risk (margin on each
+Use: the dashboard's **scheduled turbulence** card lists the next Fed decision (federalreserve.gov calendar) and
+the next CPI, jobs and PCE releases (FRED API, optional `FRED_API_KEY`) with what to expect. A warning known days in advance. It does not say which way, so it is about risk (margin on each
 leg of a carry trade, stop distances), not direction.
 
 ## Run it

@@ -57,3 +57,31 @@ def calendar(data_dir):
 def upcoming(data_dir, n=3):
     now = datetime.now(timezone.utc).isoformat()
     return [m for m in calendar(data_dir) if m['time_utc'] > now][:n]
+
+
+# research/exp_macro.py, 2022-2026: realised volatility in the FIRST HOUR after the release vs the same hour of
+# the week without releases (median ratio, share of releases above usual). GDP showed no effect and is left out.
+EVENT_STATS = {
+    'FOMC': dict(label='Fed decision', btc_x=2.96, btc_share=0.74, eth_x=3.23, n=39, note='4h after: BTC 2.2x, above usual in 92%'),
+    'CPI': dict(label='US inflation (CPI)', btc_x=2.05, btc_share=0.69, eth_x=2.71, n=58),
+    'Payrolls': dict(label='US jobs report', btc_x=1.94, btc_share=0.70, eth_x=1.61, n=56),
+    'PCE': dict(label='PCE inflation', btc_x=1.33, btc_share=0.63, eth_x=1.54, n=54),
+}
+
+
+def schedule(data_dir, days=45):
+    """Next releases that move crypto: Fed decisions (federalreserve.gov) + CPI, jobs, PCE (FRED, cached daily)."""
+    now = datetime.now(timezone.utc)
+    ev = [dict(time_utc=m['time_utc'], event='FOMC', projections=m['projections']) for m in upcoming(data_dir, 4)]
+    f = data_dir / 'fred_upcoming.json'
+    if not f.exists() or time.time() - f.stat().st_mtime > 20 * 3600:
+        try:
+            from . import fred
+            f.write_text(json.dumps(fred.upcoming(days + 30)), encoding='utf-8')
+        except Exception as e:                       # noqa: BLE001 -- keep the last good copy
+            log.warning(f'FRED calendar: {type(e).__name__}')
+    if f.exists():
+        ev += [e for e in json.loads(f.read_text(encoding='utf-8')) if e['event'] in EVENT_STATS]
+    horizon = now.timestamp() + days * 86400
+    ev = [e for e in ev if now.isoformat() < e['time_utc'] and datetime.fromisoformat(e['time_utc']).timestamp() < horizon]
+    return sorted(ev, key=lambda e: e['time_utc'])

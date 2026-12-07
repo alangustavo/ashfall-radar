@@ -58,7 +58,7 @@ def build(data_dir=None, out_dir='site'):
                    max_payback=analysis.OPP_MAX_PAYBACK_DAYS, min_oi=analysis.OPP_MIN_OI_USD),
     )
     payload['global_now'].pop('hour', None)
-    payload['fed'] = dict(next=macro.upcoming(data_dir), stats=macro.VALIDATED)
+    payload['macro'] = dict(next=macro.schedule(data_dir), stats=macro.EVENT_STATS)
     book = paper.load(data_dir)
     payload['paper'] = dict(
         started=(book['started'] or '')[:16].replace('T', ' '), notional=paper.NOTIONAL,
@@ -119,7 +119,7 @@ a{color:var(--series-1)}
 what it costs to enter on the real Phoenix order book, and how many days until it pays back. Read-only: nothing here trades.</p>
 <div class="tiles" id="tiles"></div>
 
-<div class="card" id="fed-card"><h2>Scheduled turbulence: next Fed decision</h2>
+<div class="card" id="fed-card"><h2>Scheduled turbulence: US releases that move crypto</h2>
 <div id="fed"></div></div>
 
 <div class="card"><h2>What is a funding gap?</h2>
@@ -227,20 +227,18 @@ function lineChart(host,pts,opts){if(pts.length<2){el('p',{class:'empty'},host,'
   tip.style.display='block';tip.style.left=(ev.clientX+14)+'px';tip.style.top=(ev.clientY-10)+'px'});
  svg.addEventListener('pointerleave',()=>{hair.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');tip.style.display='none'})}
 tiles();
-{const F=D.fed,host=document.getElementById('fed');
- if(!F.next.length){el('p',{class:'empty'},host,'Fed calendar unavailable right now.')}else{
-  const t=new Date(F.next[0].time_utc),ms=t-Date.now(),h=Math.max(0,Math.floor(ms/3.6e6)),d=Math.floor(h/24);
-  const when=t.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'})+' UTC';
-  const left=ms<=0?'now':(d?d+' d ':'')+(h%24)+' h';
-  if(ms<48*3.6e6)document.getElementById('fed-card').classList.add('soon');
-  const w=el('div',{class:'fed-when'},host,(ms<48*3.6e6?'⚠ ':'')+when+' · in '+left);
-  el('p',{class:'note'},host,(F.next[0].projections?'With economic projections (dot plot). ':'')+
-   `Since 2022, the 4 hours after a Fed decision moved BTC ${F.stats.btc_4h_x.toFixed(1)}× its usual for that hour `+
-   `(more than usual in ${Math.round(F.stats.btc_4h_larger*100)}% of ${F.stats.sample}); ETH ${F.stats.eth_4h_x.toFixed(1)}×. `+
-   `The hours before are slightly calmer (${F.stats.before_x.toFixed(2)}×). Direction: ${F.stats.drift}. `+
-   `For a carry trade this is a margin warning: both legs cancel in price, but a sharp move can liquidate one of them.`);
-  if(F.next.length>1)el('p',{class:'note'},host,'Then: '+F.next.slice(1).map(m=>new Date(m.time_utc).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})).join(' · ')+
-   ' (14:00 New York). Source: federalreserve.gov.')}}
+{const M=D.macro,host=document.getElementById('fed'),fmt=t=>new Date(t).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'})+' UTC';
+ const left=t=>{const ms=new Date(t)-Date.now(),h=Math.max(0,Math.floor(ms/3.6e6)),d=Math.floor(h/24);return ms<=0?'now':(d?d+' d ':'')+(h%24)+' h'};
+ if(!M.next.length){el('p',{class:'empty'},host,'Release calendar unavailable right now.')}else{
+  const n0=M.next[0],s0=M.stats[n0.event],soon=new Date(n0.time_utc)-Date.now()<48*3.6e6;
+  if(soon)document.getElementById('fed-card').classList.add('soon');
+  el('div',{class:'fed-when'},host,(soon?'⚠ ':'')+s0.label+' · '+fmt(n0.time_utc)+' · in '+left(n0.time_utc));
+  el('p',{class:'note'},host,(n0.projections?'With economic projections (dot plot). ':'')+
+   `Since 2022 the first hour after a ${s0.label.toLowerCase()} moved BTC ${s0.btc_x.toFixed(1)}× its usual for that hour (above usual in ${Math.round(s0.btc_share*100)}% of ${s0.n}), ETH ${s0.eth_x.toFixed(1)}×.`+
+   (s0.note?' '+s0.note+'.':'')+' No reliable direction before or after. For a carry trade this is a margin warning: both legs cancel in price, but a sharp move can liquidate one of them.');
+  table('fed',M.next.slice(0,8).map(e=>({e,s:M.stats[e.event]})),[['Release',r=>r.s.label+(r.e.projections?' + projections':'')],['When',r=>fmt(r.e.time_utc)],['In',r=>left(r.e.time_utc)],
+   ['BTC 1st hour vs usual',r=>r.s.btc_x.toFixed(1)+'×'],['Above usual',r=>Math.round(r.s.btc_share*100)+'%'],['ETH 1st hour',r=>r.s.eth_x.toFixed(1)+'×']]);
+  el('p',{class:'note'},host,'Sources: federalreserve.gov (Fed decisions, 14:00 New York) and FRED, St. Louis Fed (CPI, jobs, PCE, 08:30 New York). GDP releases showed no effect and are not listed.')}}
 const R=D.rules;document.getElementById('opp-note').textContent=
  `A gap of at least ${R.min_gap}% a year, same direction for ${R.min_hours}+ hours, that repays its $1k round-trip cost within ${R.max_payback} days. `+
  (D.hours<R.min_hours?`The radar started ${D.first_hour} UTC: opportunities need ${R.min_hours} hours of history.`:'');

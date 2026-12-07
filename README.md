@@ -114,6 +114,21 @@ compared with non-spike hours that had the same last-hour move and the same 24h 
 - They do **not** tell the direction.
 - **Onchain DEX volume adds nothing over Binance volume** (correlation 0.86, and onchain-only spikes showed no edge). The live alert therefore uses Binance volume, and says so.
 
+## Research: does a rising BTC dominance anticipate weak altcoins?
+
+`research/exp_dominance.py`, Coingecko daily market caps since 28 Apr 2013 (alt market = total − BTC).
+Signal: dominance above its own L-day average, or up over L days. Outcome: alts minus BTC over the next H days,
+one sample every H days (no overlapping windows). Rule chosen on 2013–2021, checked once on 2022–2026.
+
+| Horizon | Rule chosen (2013–2021) | Alts − BTC after the signal vs without (2013–2021) | Same rule, 2022–2026 |
+|---|---|---|---|
+| 7 days | dominance above its 30-day average | −0.80% vs +2.44% (t −3.1) | −0.30% vs −0.14% (t −0.4) |
+| 30 days | dominance above its 14-day average | −3.50% vs +9.58% (t −2.6) | −0.94% vs −1.48% (t +0.3) |
+
+**It does not hold.** The effect is strong in the 2013–2021 cycles and gone since 2022, and the best of ten
+rules always looks better in-sample than it is. The dashboard keeps the dominance chart as market context only,
+not as a signal.
+
 ## Run it
 
 ```bash

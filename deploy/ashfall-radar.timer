@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Ashfall Funding Radar at :30 every hour (away from the Ashfall trader at :00)
+
+[Timer]
+OnCalendar=*-*-* *:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

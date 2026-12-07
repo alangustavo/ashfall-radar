@@ -1,0 +1,14 @@
+[Unit]
+Description=Ashfall Funding Radar: hourly snapshot (read-only public data, never trades)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/ashfall-radar
+ExecStart=/home/ubuntu/ashfall/venv/bin/python -u -m radar.collect
+TimeoutStartSec=900
+MemoryMax=300M
+Nice=10
+NoNewPrivileges=true

@@ -1,0 +1,13 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*keypair*.json
+id.json
+wallet*.json
+# local data
+data/
+__pycache__/
+*.log

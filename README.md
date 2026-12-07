@@ -36,6 +36,11 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
 - **Persistence and payback**: how many hours the gap has kept its direction, and how many days its 24h average
   takes to repay the entry cost. A market is flagged an *opportunity* after 6+ hours with payback within 5 days.
 
+- **Paper carry book** (simulated, no orders, no keys): every opportunity opens $1,000 on each leg, pays the
+  measured round-trip cost, collects funding hourly at the live rates of Phoenix and the hedge venue chosen at
+  entry, marks both legs to market, and exits when the pair earns under 10%/yr for 3 hours (or after 21 days).
+  It answers the open question: do the gaps last long enough to pay?
+
 After each snapshot it rebuilds a static dashboard and pushes it to the `gh-pages` branch.
 
 ## How Coingecko API is used

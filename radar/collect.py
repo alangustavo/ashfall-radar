@@ -16,7 +16,7 @@ import statistics
 import time
 from datetime import datetime, timezone
 
-from . import coingecko, hedge, site, turbulence, venues
+from . import analysis, coingecko, hedge, paper, site, turbulence, venues
 from .config import DATA
 
 log = logging.getLogger('radar')
@@ -58,12 +58,13 @@ def snapshot():
     rows = []
     for sym, info in sorted(pmk.items()):
         t = cg_ph.get(sym) or {}
+        cid = t.get('coin_id') or info['coingecko_id']   # Coingecko's own id wins (Phoenix says aerodrome-finance, Coingecko 'aero')
         bsym = binance_symbol(sym)
         ref = [x for x in (bf.get(bsym), hf.get(sym)) if x is not None]
         ph_apr = pf.get(sym)
         bt = cg_bn.get(bsym) or {}
         rows.append(dict(
-            hour=ts, symbol=sym, asset_class=info['asset_class'], coingecko_id=info['coingecko_id'],
+            hour=ts, symbol=sym, asset_class=info['asset_class'], coingecko_id=cid,
             phoenix_price=_f(t.get('last')), phoenix_index=_f(t.get('index')),
             phoenix_basis_pct=_f(t.get('index_basis_percentage')),
             phoenix_funding_apr=ph_apr, binance_funding_apr=bf.get(bsym), hyperliquid_funding_apr=hf.get(sym),
@@ -77,14 +78,14 @@ def snapshot():
             vol_ratio=None, ret_1h_pct=None, turbulence=None))
         r = rows[-1]
         hq, carry = (None, None)
-        if r['funding_spread_apr'] is not None and info['coingecko_id']:
-            hq, carry = hedge.best_hedge(quotes.get(info['coingecko_id'], []), ph_apr,
+        if r['funding_spread_apr'] is not None and cid:
+            hq, carry = hedge.best_hedge(quotes.get(cid, []), ph_apr,
                                          long_phoenix=r['funding_spread_apr'] < 0)
         r.update(hedge_venue=hq and hq['venue'], hedge_symbol=hq and hq['symbol'], hedge_apr=hq and hq['apr'],
                  hedge_interval_h=hq and hq['interval_h'], carry_apr=carry,
                  hedge_oi_usd=hq and hq['oi_usd'], hedge_vol24_usd=hq and hq['vol24_usd'],
                  hedge_spread_pct=hq and hq['spread_pct'],
-                 hedge_venues_n=len(quotes.get(info['coingecko_id'] or '', [])))
+                 hedge_venues_n=len(quotes.get(cid or '', [])))
 
     liquid = [r for r in rows if r['asset_class'] == 'crypto' and (r['phoenix_oi_usd'] or 0) >= TURBULENCE_MIN_OI_USD
               and r['binance_funding_apr'] is not None]
@@ -112,7 +113,7 @@ def snapshot():
             time.sleep(0.35)
 
     g = dict(hour=ts, **coingecko.global_market())
-    return rows, g
+    return rows, g, quotes
 
 
 def _append(path, rows):
@@ -145,8 +146,13 @@ if __name__ == '__main__':
     import sys
     sys.stdout.reconfigure(encoding='utf-8')
     logging.basicConfig(level=logging.INFO)
-    rows, g = snapshot()
+    rows, g, quotes = snapshot()
     save(rows, g)
+    try:
+        book = paper.step(rows, quotes, analysis.summary(analysis.load()[0]))
+        print(f"paper book: {len(book['open'])} open, {len(book['closed'])} closed")
+    except Exception:                                # noqa: BLE001 -- the simulation never blocks the data
+        log.exception('paper book failed')
     try:
         site.publish()
     except Exception:                                # noqa: BLE001 -- the dashboard never blocks the data

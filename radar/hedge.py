@@ -90,7 +90,8 @@ def venue_quotes():
                              apr=float(t['funding_rate']) / ih * HOURS_PER_YEAR,
                              apr_step=0.001 / ih * HOURS_PER_YEAR,
                              oi_usd=oi, vol24_usd=float((t.get('converted_volume') or {}).get('usd') or 0),
-                             spread_pct=float(t.get('bid_ask_spread') or 0) * 100)
+                             spread_pct=float(t.get('bid_ask_spread') or 0) * 100,
+                             last=float(t.get('last') or 0) or None)
         for cid, q in best.items():
             by_coin.setdefault(cid, []).append(q)
         time.sleep(0.2)

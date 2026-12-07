@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, turbulence
+from . import analysis, paper, turbulence
 from .config import DATA
 
 
@@ -58,6 +58,13 @@ def build(data_dir=None, out_dir='site'):
                    max_payback=analysis.OPP_MAX_PAYBACK_DAYS, min_oi=analysis.OPP_MIN_OI_USD),
     )
     payload['global_now'].pop('hour', None)
+    book = paper.load(data_dir)
+    payload['paper'] = dict(
+        started=(book['started'] or '')[:16].replace('T', ' '), notional=paper.NOTIONAL,
+        exit_apr=paper.EXIT_CARRY_APR, exit_h=paper.EXIT_HOURS, max_days=paper.MAX_DAYS,
+        open=[{k: _clean(v) for k, v in p.items()} for p in book['open'].values()],
+        closed=book['closed'][::-1],
+        equity=[[e[0][:16].replace('T', ' '), round(e[1] + e[2], 2)] for e in book['equity']])
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     html = TEMPLATE.replace('__DATA__', json.dumps(payload, default=str).replace('</', '<\\/'))
@@ -128,6 +135,11 @@ It only pays if the gap <b>lasts</b> longer than the entry and exit costs take t
 Pair earns = what Phoenix funding plus the best hedge venue's funding pay together, % a year.
 Cost = measured round trip (open + close) on the live Phoenix book for $1k / $5k, plus the hedge venue's spread and taker fees on both legs.</p>
 <div class="tablewrap" id="gaps"></div></div>
+
+<div class="card"><h2>Paper carry book (simulated, no real money)</h2>
+<p class="note" id="paper-note"></p><div class="tiles" id="paper-tiles"></div>
+<div id="paper-eq"></div><h3 style="margin-top:12px">Open</h3><div class="tablewrap" id="paper-open"></div>
+<h3 style="margin-top:12px">Closed</h3><div class="tablewrap" id="paper-closed"></div></div>
 
 <div class="card"><h2>Can the hedge take the size?</h2>
 <p class="note">For each candidate, Coingecko compares the same coin on Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and Hyperliquid
@@ -219,6 +231,20 @@ table('hedge',D.markets.filter(r=>r.cost_1k!=null||r.cost_5k!=null).slice(0,20),
  ['Venues with this coin',r=>r.hedge_venues_n??'—'],['Hedge open interest',r=>usd(r.hedge_oi_usd)],['Hedge 24h volume',r=>usd(r.hedge_vol24_usd)],
  ['Hedge spread',r=>r.hedge_spread_pct==null?'—':num(r.hedge_spread_pct,3)+'%'],['Spot depth +2%',r=>usd(r.spot_up_usd)],['Spot depth −2%',r=>usd(r.spot_down_usd)],
  ['Phoenix open interest',r=>usd(r.oi_usd)]],'No candidates priced yet.');
+const P=D.paper,money=v=>v==null?'—':{text:(v>=0?'+$':'−$')+Math.abs(v).toFixed(2),cls:v>0.005?'pos':v<-0.005?'neg':''};
+document.getElementById('paper-note').textContent=`Every opportunity opens $${P.notional.toLocaleString('en-US')} on each leg: Phoenix and the hedge venue Coingecko ranks best at that hour. `+
+ `It pays the measured round-trip cost (half in, half out), collects funding every hour at the live rates of both venues, marks both legs to market, `+
+ `and exits when the pair earns under ${P.exit_apr}%/yr for ${P.exit_h} hours in a row (or after ${P.max_days} days). `+(P.started?`Running since ${P.started} UTC.`:'Starts with the first opportunity.');
+{const pt=document.getElementById('paper-tiles'),real=P.closed.reduce((a,c)=>a+c.pnl,0),
+ unreal=P.open.reduce((a,p)=>a+p.funding+p.price_pnl-p.entry_cost-p.exit_cost,0),wins=P.closed.filter(c=>c.pnl>0).length;
+ for(const [k,v] of [['Open positions',P.open.length],['Closed trades',P.closed.length],['Winners',P.closed.length?wins+' of '+P.closed.length:'—'],
+  ['Realised P&L',money(real).text],['Open P&L',money(unreal).text]]){const d=el('div',{class:'tile'},pt);el('div',{class:'k'},d,k);el('div',{class:'v'},d,v)}}
+if(P.equity.length>1)lineChart(document.getElementById('paper-eq'),P.equity,{label:'Paper book P&L',unit:'$',zero:true,hourly:true,w:1040,h:200});
+table('paper-open',P.open,[['Market',r=>r.symbol],['Phoenix side',r=>r.long_phoenix?'Long':'Short'],['Hedge',r=>r.hedge_venue],['Opened',r=>r.opened.slice(0,16).replace('T',' ')],
+ ['Hours',r=>r.hours],['Pair earns now',r=>apr(r.carry_now)],['Funding',r=>money(r.funding)],['Price drift',r=>money(r.price_pnl)],
+ ['Costs',r=>money(-(r.entry_cost+r.exit_cost))],['Net if closed now',r=>money(r.funding+r.price_pnl-r.entry_cost-r.exit_cost)]],'No open positions.');
+table('paper-closed',P.closed,[['Market',r=>r.symbol],['Phoenix side',r=>r.long_phoenix?'Long':'Short'],['Hedge',r=>r.hedge_venue],['Hours',r=>r.hours],
+ ['Funding',r=>money(r.funding)],['Price drift',r=>money(r.price_pnl)],['Costs',r=>money(-r.costs)],['Net',r=>money(r.pnl)],['Exit',r=>r.reason]],'No closed trades yet.');
 const hh=document.getElementById('hist');for(const [sym,pts] of Object.entries(D.history)){const box=el('div',{},hh);el('h3',{},box,sym);lineChart(box,pts,{label:sym+' funding gap',unit:'%',zero:true,hourly:true})}
 if(!Object.keys(D.history).length)el('p',{class:'empty'},hh,'No data yet.');
 const T=D.turb;document.getElementById('turb-note').textContent=`When a market's hourly volume reaches ${T.threshold}× its 7-day median, a move of ${T.move_pct}%+ within ${T.horizon_h}h `+

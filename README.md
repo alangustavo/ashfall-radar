@@ -40,6 +40,16 @@ After each snapshot it rebuilds a static dashboard and pushes it to the `gh-page
 
 ## How Coingecko API is used
 
+- **Best hedge venue (the core of the trade):** for every Phoenix market, Coingecko's derivatives tickers of
+  Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and Hyperliquid are matched to the Phoenix market by
+  **Coingecko coin id** (no symbol tables: Phoenix `kBONK`, Binance `1000BONKUSDT` and OKX `BONK-USDT-SWAP`
+  are all `bonk`). The radar picks the venue that pays the hedge leg the most. Example on 7 Dec: to hedge a
+  long JUP on Phoenix, Binance *charged* shorts 16.6%/yr while Bybit *paid* them 10.9%, so the pair earned
+  ~58%/yr instead of ~37%.
+- **Can the hedge take the size:** open interest, 24h volume and bid-ask spread of the chosen contract
+  (the spread enters the measured cost), and **spot depth** from `/coins/{id}/tickers?depth=true`
+  (dollars needed to move the price ±2% on the five deepest spot markets).
+
 - `/derivatives/exchanges/{id}?include_tickers=all`: every Phoenix and Binance perp ticker (price, index,
   basis, open interest, 24h volume), matched by **exact contract symbol**;
 - `/global` and `/global/market_cap_chart`: market cap and BTC dominance (daily history since 2013);
@@ -63,6 +73,27 @@ uses Solana DEX pools (Orca, Raydium, Meteora, HumidiFi) through Coingecko's onc
   $1.9B of reported liquidity and little volume. Pools are ranked by real volume.
 - **"Whale" trades include wash trades**: the same wallet buying and selling ~$24.5k seconds apart.
 - **Onchain pool history starts in May 2026**, so onchain tests cover 7 months only.
+
+### Coingecko funding across venues, checked against each venue's own API
+
+Coingecko gives funding in % per the venue's interval, rounded to 3 decimals, and does not state the interval
+(the same JTO pays every 4h on Bybit and every 8h on Gate). The radar takes the interval from one public bulk
+call per venue, then checks the result against the venue's exact rate (`research/validate_hedge.py`, 7 Dec 2026,
+coins listed on Phoenix):
+
+| Venue | Pairs | Median error, % a year | Rounding step, % a year |
+|---|---|---|---|
+| Binance | 46 | 0.33 | 1.64 |
+| Bybit | 48 | 0.28 | 1.64 |
+| OKX | 45 | 0.34 | 1.09 |
+| Bitget | 47 | 0.22 | 1.09 |
+| Gate | 51 | 0.44 | 1.09 |
+| MEXC | 52 | 0.44 | 2.19 |
+| KuCoin | 48 | 0.60 | 1.64 |
+| Hyperliquid | 42 | 2.19 | 8.76 |
+
+Good enough to choose a venue everywhere except Hyperliquid (hourly funding makes the rounding step 8.8%/yr), so
+Binance and Hyperliquid use their exact rates, which the radar already fetches.
 
 ## Research: can onchain "whale" volume anticipate big moves?
 

@@ -16,7 +16,7 @@ import statistics
 import time
 from datetime import datetime, timezone
 
-from . import coingecko, site, turbulence, venues
+from . import coingecko, hedge, site, turbulence, venues
 from .config import DATA
 
 log = logging.getLogger('radar')
@@ -47,6 +47,13 @@ def snapshot():
     hf = venues.hyperliquid_funding_apr()
     cg_ph = coingecko.perp_tickers('phoenix')
     cg_bn = coingecko.perp_tickers('binance_futures')
+    quotes = hedge.venue_quotes()
+    for qs in quotes.values():                         # exact rates where we already have them
+        for q in qs:
+            exact = bf.get(q['symbol']) if q['venue'] == 'Binance' else (
+                hf.get(q['symbol'].split('-')[0]) if q['venue'] == 'Hyperliquid' else None)
+            if exact is not None:
+                q.update(apr=exact, apr_step=0)
 
     rows = []
     for sym, info in sorted(pmk.items()):
@@ -68,6 +75,16 @@ def snapshot():
             binance_vol24_usd=_f((bt.get('converted_volume') or {}).get('usd')),
             taker_fee=info['taker_fee'],
             vol_ratio=None, ret_1h_pct=None, turbulence=None))
+        r = rows[-1]
+        hq, carry = (None, None)
+        if r['funding_spread_apr'] is not None and info['coingecko_id']:
+            hq, carry = hedge.best_hedge(quotes.get(info['coingecko_id'], []), ph_apr,
+                                         long_phoenix=r['funding_spread_apr'] < 0)
+        r.update(hedge_venue=hq and hq['venue'], hedge_symbol=hq and hq['symbol'], hedge_apr=hq and hq['apr'],
+                 hedge_interval_h=hq and hq['interval_h'], carry_apr=carry,
+                 hedge_oi_usd=hq and hq['oi_usd'], hedge_vol24_usd=hq and hq['vol24_usd'],
+                 hedge_spread_pct=hq and hq['spread_pct'],
+                 hedge_venues_n=len(quotes.get(info['coingecko_id'] or '', [])))
 
     liquid = [r for r in rows if r['asset_class'] == 'crypto' and (r['phoenix_oi_usd'] or 0) >= TURBULENCE_MIN_OI_USD
               and r['binance_funding_apr'] is not None]
@@ -79,9 +96,14 @@ def snapshot():
 
     # measured entry+exit cost on the live Phoenix book, only where a carry trade is plausible
     for r in rows:
-        r.update(cost_1k_pct=None, cost_5k_pct=None)
-        if (r['funding_spread_apr'] is not None and abs(r['funding_spread_apr']) >= CANDIDATE_SPREAD_APR
-                and (r['phoenix_oi_usd'] or 0) >= CANDIDATE_MIN_OI_USD):
+        r.update(cost_1k_pct=None, cost_5k_pct=None, spot_depth_up_usd=None, spot_depth_down_usd=None)
+        edge = max(abs(r['funding_spread_apr'] or 0), r['carry_apr'] or 0)
+        if edge >= CANDIDATE_SPREAD_APR and (r['phoenix_oi_usd'] or 0) >= CANDIDATE_MIN_OI_USD:
+            if r['coingecko_id'] and r['asset_class'] == 'crypto':
+                try:
+                    r['spot_depth_up_usd'], r['spot_depth_down_usd'] = hedge.spot_depth_2pct_usd(r['coingecko_id'])
+                except Exception as e:               # noqa: BLE001
+                    log.warning(f"spot depth {r['symbol']}: {type(e).__name__}")
             try:
                 c = venues.phoenix_round_trip_cost_pct(r['symbol'], r['taker_fee'])
                 r.update(cost_1k_pct=c[1000], cost_5k_pct=c[5000])
@@ -136,4 +158,5 @@ if __name__ == '__main__':
         print(f"{r['symbol']:6} | {r['phoenix_funding_apr']:7.2f} | {r['binance_funding_apr'] if r['binance_funding_apr'] is None else round(r['binance_funding_apr'], 2)} | "
               f"{r['hyperliquid_funding_apr'] if r['hyperliquid_funding_apr'] is None else round(r['hyperliquid_funding_apr'], 2)} | "
               f"{r['funding_spread_apr']:7.2f} | {r['phoenix_oi_usd'] or 0:>12,.0f} | {r['phoenix_basis_pct']} | {r['vol_ratio']}")
+    print('best hedge:', [(r['symbol'], r['hedge_venue'], round(r['carry_apr'], 1)) for r in top if r.get('carry_apr')])
     print('turbulence:', [r['symbol'] for r in rows if r['turbulence']] or 'none')

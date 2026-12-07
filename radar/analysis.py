@@ -47,12 +47,19 @@ def summary(m):
             continue                                   # delisted / not in the latest snapshot
         recent = h[h.hour > last_hour - pd.Timedelta(hours=24)]
         avg24 = recent.funding_spread_apr.mean()
-        cost1k = last.get('cost_1k_pct')
-        payback = (cost1k / (abs(avg24) / 365)) if (pd.notna(cost1k) and pd.notna(avg24) and abs(avg24) > 0) else None
+        # what the pair earns a year at the best hedge venue (Coingecko), else vs the reference median
+        carry = recent.carry_apr if 'carry_apr' in recent else pd.Series(dtype=float)
+        carry24 = carry.mean() if carry.notna().any() else (abs(avg24) if pd.notna(avg24) else None)
+        hspread = last.get('hedge_spread_pct')
+        hspread = hspread if pd.notna(hspread) else 0.0
+        c1, c5 = last.get('cost_1k_pct'), last.get('cost_5k_pct')
+        cost1k = c1 + hspread if pd.notna(c1) else None
+        cost5k = c5 + hspread if pd.notna(c5) else None
+        payback = (cost1k / (carry24 / 365)) if (cost1k is not None and carry24 and carry24 > 0) else None
         persist = _persistence(h.funding_spread_apr)
         side = None
         if pd.notna(last.funding_spread_apr):
-            side = 'Long Phoenix · short hedge' if last.funding_spread_apr < 0 else 'Short Phoenix · long hedge'
+            side = 'Long Phoenix' if last.funding_spread_apr < 0 else 'Short Phoenix'
         opp = bool(persist >= OPP_MIN_HOURS and payback is not None and payback <= OPP_MAX_PAYBACK_DAYS
                    and (last.phoenix_oi_usd or 0) >= OPP_MIN_OI_USD)
         out.append(dict(symbol=sym, asset_class=last.asset_class, side=side,
@@ -60,7 +67,12 @@ def summary(m):
                         hours_seen=int(h.hour.nunique()),
                         phoenix_apr=last.phoenix_funding_apr, binance_apr=last.binance_funding_apr,
                         hyperliquid_apr=last.hyperliquid_funding_apr,
-                        cost_1k=cost1k, cost_5k=last.get('cost_5k_pct'), payback_days=payback,
+                        cost_1k=cost1k, cost_5k=cost5k, payback_days=payback, carry_avg24=carry24,
+                        hedge_venue=last.get('hedge_venue'), hedge_apr=last.get('hedge_apr'),
+                        hedge_interval_h=last.get('hedge_interval_h'), hedge_oi_usd=last.get('hedge_oi_usd'),
+                        hedge_vol24_usd=last.get('hedge_vol24_usd'), hedge_spread_pct=last.get('hedge_spread_pct'),
+                        hedge_venues_n=last.get('hedge_venues_n'),
+                        spot_up_usd=last.get('spot_depth_up_usd'), spot_down_usd=last.get('spot_depth_down_usd'),
                         oi_usd=last.phoenix_oi_usd, vol24_usd=last.phoenix_vol24_usd, basis_pct=last.phoenix_basis_pct,
                         vol_ratio=last.get('vol_ratio'), turbulence=bool(last.get('turbulence') is True or last.get('turbulence') == 'True'),
                         opportunity=opp))

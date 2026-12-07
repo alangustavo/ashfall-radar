@@ -115,7 +115,8 @@ what it costs to enter on the real Phoenix order book, and how many days until i
 When most traders are <b>short</b>, shorts pay longs (negative funding). When most are <b>long</b>, longs pay shorts (positive).</p></div>
 <div><h3>Why venues differ</h3><p>Each exchange is its own crowd. On a big venue buyers and sellers balance out; on a small Phoenix market a few large
 sellers can push funding to −50% a year while Binance sits at +11% for the same coin.</p></div>
-<div><h3>The trade</h3><p><b>Long on Phoenix, short the same amount elsewhere</b> (or the reverse). Price moves cancel out; you keep the gap.
+<div><h3>The trade</h3><p><b>Long on Phoenix, short the same amount elsewhere</b> (or the reverse). Price moves cancel out; you keep both funding payments.
+Example: $1,000 long JTO on Phoenix at −57%/yr (longs receive) and $1,000 short on a venue at +11%/yr (shorts receive) earns ~68%/yr, about $1.86 a day.
 It only pays if the gap <b>lasts</b> longer than the entry and exit costs take to repay, and only at a size the book can absorb.</p></div>
 </div></div>
 
@@ -124,8 +125,15 @@ It only pays if the gap <b>lasts</b> longer than the entry and exit costs take t
 
 <div class="card"><h2>Largest funding gaps (24h average)</h2>
 <p class="note">Gap = Phoenix funding − median of Binance and Hyperliquid, % a year. Negative: shorts on Phoenix pay longs, so the trade is long Phoenix.
-Cost = measured round trip (open + close) on the live Phoenix book for $1k / $5k, plus taker fees on both venues.</p>
+Pair earns = what Phoenix funding plus the best hedge venue's funding pay together, % a year.
+Cost = measured round trip (open + close) on the live Phoenix book for $1k / $5k, plus the hedge venue's spread and taker fees on both legs.</p>
 <div class="tablewrap" id="gaps"></div></div>
+
+<div class="card"><h2>Can the hedge take the size?</h2>
+<p class="note">For each candidate, Coingecko compares the same coin on Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and Hyperliquid
+and picks the venue that pays the hedge leg the most. Open interest, volume and spread show whether that leg can absorb the trade;
+spot depth is the money needed to move the price 2% on the five deepest spot markets (the route for someone who already holds the coin).</p>
+<div class="tablewrap" id="hedge"></div></div>
 
 <div class="card"><h2>How long do the gaps last?</h2>
 <p class="note">Hourly funding gap (% a year) for the six largest. A gap that keeps its sign for days is tradeable; one that flips every few hours is not.</p>
@@ -173,8 +181,10 @@ function table(id,rows,cols,empty){const host=document.getElementById(id);if(!ro
   if(v&&v.badge){el('span',{class:'badge '+v.badge},td,v.text)}else{td.textContent=(v&&v.text!==undefined)?v.text:v;if(v&&v.cls)td.className=v.cls}}}}
 const status=r=>r.opportunity?{badge:'b-opp',text:'✓ opportunity'}:r.turbulence?{badge:'b-turb',text:'⚠ turbulence'}:
  (r.hours_open>0?{text:'open '+r.hours_open+'h',cls:'muted'}:{text:'',cls:''});
-const COLS=[['Market',r=>r.symbol],['Trade',r=>r.side||'—'],['Gap now',r=>apr(r.gap_now)],['Gap 24h avg',r=>apr(r.gap_avg24)],
- ['Hours open',r=>r.hours_open],['Phoenix',r=>apr(r.phoenix_apr)],['Binance',r=>apr(r.binance_apr)],['Hyperliquid',r=>apr(r.hyperliquid_apr)],
+const hedgeTxt=r=>r.hedge_venue?(r.side==='Long Phoenix'?'short ':'long ')+r.hedge_venue+' '+apr(r.hedge_apr).text:'—';
+const COLS=[['Market',r=>r.symbol],['Phoenix side',r=>r.side||'—'],['Phoenix funding',r=>apr(r.phoenix_apr)],
+ ['Best hedge (Coingecko)',hedgeTxt],['Pair earns/yr (24h)',r=>r.carry_avg24==null?'—':{text:'+'+num(r.carry_avg24,1)+'%',cls:'pos'}],
+ ['Hours open',r=>r.hours_open],
  ['Cost $1k',r=>r.cost_1k==null&&r.cost_5k==null?'—':pc(r.cost_1k)],['Cost $5k',r=>r.cost_1k==null&&r.cost_5k==null?'—':pc(r.cost_5k)],
  ['Pays back in',r=>r.payback_days==null?'—':num(r.payback_days,1)+' d'],['Phoenix OI',r=>usd(r.oi_usd)],['Status',status]];
 function lineChart(host,pts,opts){if(pts.length<2){el('p',{class:'empty'},host,'Needs two hours of data.');return}
@@ -203,7 +213,12 @@ const R=D.rules;document.getElementById('opp-note').textContent=
  `A gap of at least ${R.min_gap}% a year, same direction for ${R.min_hours}+ hours, that repays its $1k round-trip cost within ${R.max_payback} days. `+
  (D.hours<R.min_hours?`The radar started ${D.first_hour} UTC: opportunities need ${R.min_hours} hours of history.`:'');
 table('opp',opps,COLS,'None right now.');
-table('gaps',D.markets.filter(r=>r.gap_avg24!=null).slice().sort((a,b)=>Math.abs(b.gap_avg24)-Math.abs(a.gap_avg24)).slice(0,20),COLS);
+table('gaps',D.markets.filter(r=>r.gap_avg24!=null).slice().sort((a,b)=>(b.carry_avg24??Math.abs(b.gap_avg24))-(a.carry_avg24??Math.abs(a.gap_avg24))).slice(0,20),COLS);
+table('hedge',D.markets.filter(r=>r.cost_1k!=null||r.cost_5k!=null).slice(0,20),[['Market',r=>r.symbol],['Phoenix side',r=>r.side||'—'],
+ ['Hedge venue',r=>r.hedge_venue||'—'],['Pays every',r=>r.hedge_interval_h?num(r.hedge_interval_h,0)+'h':'—'],
+ ['Venues with this coin',r=>r.hedge_venues_n??'—'],['Hedge open interest',r=>usd(r.hedge_oi_usd)],['Hedge 24h volume',r=>usd(r.hedge_vol24_usd)],
+ ['Hedge spread',r=>r.hedge_spread_pct==null?'—':num(r.hedge_spread_pct,3)+'%'],['Spot depth +2%',r=>usd(r.spot_up_usd)],['Spot depth −2%',r=>usd(r.spot_down_usd)],
+ ['Phoenix open interest',r=>usd(r.oi_usd)]],'No candidates priced yet.');
 const hh=document.getElementById('hist');for(const [sym,pts] of Object.entries(D.history)){const box=el('div',{},hh);el('h3',{},box,sym);lineChart(box,pts,{label:sym+' funding gap',unit:'%',zero:true,hourly:true})}
 if(!Object.keys(D.history).length)el('p',{class:'empty'},hh,'No data yet.');
 const T=D.turb;document.getElementById('turb-note').textContent=`When a market's hourly volume reaches ${T.threshold}× its 7-day median, a move of ${T.move_pct}%+ within ${T.horizon_h}h `+

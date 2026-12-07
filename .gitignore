@@ -11,3 +11,4 @@ wallet*.json
 data/
 __pycache__/
 *.log
+site/

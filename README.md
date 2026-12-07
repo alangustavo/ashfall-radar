@@ -3,7 +3,16 @@
 **Funding, basis, liquidity and turbulence for every Phoenix perp on Solana, measured against the rest of the market.**
 Built for the [Long Tail](https://superteam.fun/earn/hackathon/long-tail) hackathon (Coingecko API × Superteam), Trading & Financial Markets track.
 
+**Live dashboard (updated hourly): https://alangustavo.github.io/ashfall-radar/**
+
 > Work in progress (started 7 Dec 2026). Read-only: it never trades, holds no wallet and signs nothing.
+
+### Funding in one paragraph
+
+A perpetual contract never expires, so traders pay each other a small fee every hour (or every 8h) to keep its
+price near the real price. When most traders are short, shorts pay longs (negative funding); when most are long,
+longs pay shorts. Each exchange is its own crowd, so the same coin can have very different funding on two venues.
+Long on one venue and short the same amount on another, price moves cancel out and the funding difference remains.
 
 ## The problem
 
@@ -21,7 +30,13 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
 - **Funding spread** = Phoenix − median of the reference venues;
 - **Basis** (Phoenix price vs index), **open interest** and **24h volume** on Phoenix and Binance;
 - **Turbulence alert** for liquid markets (hourly volume ≥ 3× its 7-day median, see below);
-- **Global**: total market cap and BTC / ETH / SOL dominance.
+- **Global**: total market cap and BTC / ETH / SOL dominance;
+- **Entry cost**, measured: for markets with a gap of 15%+ a year, the radar walks the live Phoenix order book
+  for a $1k and a $5k round trip (spread + depth + taker fees on both venues);
+- **Persistence and payback**: how many hours the gap has kept its direction, and how many days its 24h average
+  takes to repay the entry cost. A market is flagged an *opportunity* after 6+ hours with payback within 5 days.
+
+After each snapshot it rebuilds a static dashboard and pushes it to the `gh-pages` branch.
 
 ## How Coingecko API is used
 
@@ -69,6 +84,7 @@ compared with non-spike hours that had the same last-hour move and the same 24h 
 pip install -r requirements.txt
 cp .env.example .env          # add your Coingecko API key; .env is git-ignored
 python -m radar.collect       # one snapshot -> data/markets.csv, data/global.csv
+python -m radar.report        # dashboard -> site/index.html
 ```
 
 Research scripts are in `research/` (they cache raw data in `data/`, which is git-ignored).
@@ -77,7 +93,8 @@ Research scripts are in `research/` (they cache raw data in `data/`, which is gi
 
 Everything in this repository was written from 7 Dec 2026. The research script `research/explore2.py`
 imports the Phoenix client of [Ashfall](https://github.com/alangustavo/ashfall) (MIT, same author) from a
-sibling checkout. Nothing else is reused.
+sibling checkout. The order-book walk in `radar/venues.py` and the dashboard style follow the same approach as
+Ashfall's, rewritten here. Nothing else is reused.
 
 ## License
 

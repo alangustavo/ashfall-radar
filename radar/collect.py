@@ -13,13 +13,16 @@ Global: total market cap, BTC/ETH/SOL dominance (Coingecko).
 import csv
 import logging
 import statistics
+import time
 from datetime import datetime, timezone
 
-from . import coingecko, turbulence, venues
+from . import coingecko, site, turbulence, venues
 from .config import DATA
 
 log = logging.getLogger('radar')
 TURBULENCE_MIN_OI_USD = 100_000          # only markets with real Phoenix open interest get the volume check
+CANDIDATE_SPREAD_APR = 15.0              # |Phoenix - reference| funding, % a year, worth pricing the entry
+CANDIDATE_MIN_OI_USD = 5_000
 
 
 def binance_symbol(phoenix_symbol):
@@ -74,6 +77,18 @@ def snapshot():
         r.update(vol_ratio=v.get('vol_ratio'), ret_1h_pct=v.get('ret_1h_pct'),
                  turbulence=bool(v.get('vol_ratio') and v['vol_ratio'] >= turbulence.THRESHOLD))
 
+    # measured entry+exit cost on the live Phoenix book, only where a carry trade is plausible
+    for r in rows:
+        r.update(cost_1k_pct=None, cost_5k_pct=None)
+        if (r['funding_spread_apr'] is not None and abs(r['funding_spread_apr']) >= CANDIDATE_SPREAD_APR
+                and (r['phoenix_oi_usd'] or 0) >= CANDIDATE_MIN_OI_USD):
+            try:
+                c = venues.phoenix_round_trip_cost_pct(r['symbol'], r['taker_fee'])
+                r.update(cost_1k_pct=c[1000], cost_5k_pct=c[5000])
+            except Exception as e:                   # noqa: BLE001
+                log.warning(f"order book {r['symbol']}: {type(e).__name__}")
+            time.sleep(0.35)
+
     g = dict(hour=ts, **coingecko.global_market())
     return rows, g
 
@@ -81,9 +96,18 @@ def snapshot():
 def _append(path, rows):
     if not rows:
         return
+    fields = list(rows[0])
+    if path.exists():
+        with open(path, encoding='utf-8') as f:
+            old = next(csv.reader(f), [])
+        if old != fields:                              # schema grew: rewrite once with the union of columns
+            import pandas as pd
+            merged = pd.concat([pd.read_csv(path), pd.DataFrame(rows)], ignore_index=True)
+            merged.to_csv(path, index=False)
+            return
     new = not path.exists()
     with open(path, 'a', newline='', encoding='utf-8') as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w = csv.DictWriter(f, fieldnames=fields)
         if new:
             w.writeheader()
         w.writerows(rows)
@@ -101,6 +125,10 @@ if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
     rows, g = snapshot()
     save(rows, g)
+    try:
+        site.publish()
+    except Exception:                                # noqa: BLE001 -- the dashboard never blocks the data
+        log.exception('dashboard publish failed')
     print(f"{g['hour']}  markets={len(rows)}  BTC dom={g['btc_dominance']:.2f}%")
     top = sorted([r for r in rows if r['funding_spread_apr'] is not None], key=lambda r: -abs(r['funding_spread_apr']))[:12]
     print('symbol | Phoenix APR | Binance | Hyperliq | spread | Phoenix OI $ | basis % | vol ratio')

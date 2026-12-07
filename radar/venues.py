@@ -45,6 +45,39 @@ def phoenix_funding_apr(symbols, pause_s=0.35):
     return out
 
 
+HEDGE_TAKER = 0.0005      # taker fee on the hedge venue (Binance USDT-M VIP0 0.05%; Hyperliquid base 0.045%)
+
+
+def phoenix_round_trip_cost_pct(symbol, taker_fee, usd_sizes=(1000, 5000)):
+    """Measured cost (%) of opening AND closing a hedged position of each size:
+    walking the live Phoenix book both ways (spread + depth) + Phoenix taker fee in and out
+    + hedge-venue taker fee in and out. None when the book cannot fill the size."""
+    book = get_json(f'{PHOENIX}/v1/view/orderbook/{symbol}', tries=3)
+    bids = [(float(p), float(q)) for p, q in book.get('bids', [])]
+    asks = [(float(p), float(q)) for p, q in book.get('asks', [])]
+    if not bids or not asks:
+        return {s: None for s in usd_sizes}
+    mid = (bids[0][0] + asks[0][0]) / 2
+    fee = taker_fee
+
+    def avg_fill(levels, qty):
+        got = cost = 0.0
+        for p, q in levels:
+            take = min(q, qty - got)
+            got += take
+            cost += take * p
+            if got >= qty - 1e-12:
+                return cost / got
+        return None                                     # book too thin for this size
+
+    out = {}
+    for usd in usd_sizes:
+        q = usd / mid
+        buy, sell = avg_fill(asks, q), avg_fill(bids, q)
+        out[usd] = None if buy is None or sell is None else ((buy - sell) / mid + 2 * fee + 2 * HEDGE_TAKER) * 100
+    return out
+
+
 def binance_funding_apr():
     """'SOLUSDT' -> APR %, using each contract's real interval."""
     interval = {d['symbol']: float(d['fundingIntervalHours'])

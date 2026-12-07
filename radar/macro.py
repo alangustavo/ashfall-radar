@@ -1,0 +1,59 @@
+"""Scheduled turbulence: the next Fed (FOMC) decisions, from the Federal Reserve's own calendar page.
+
+Decision = statement at 14:00 America/New_York on the last day of the meeting. '*' on the calendar marks
+meetings with economic projections (dot plot). Refreshed at most once a day; the last good copy is kept.
+What to expect comes from research/exp_macro.py (BTC/ETH hourly, 2022-2026).
+"""
+import json
+import logging
+import re
+import time
+from datetime import date, datetime, time as dtime, timezone
+from zoneinfo import ZoneInfo
+
+import requests
+
+log = logging.getLogger('radar')
+URL = 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'
+ET = ZoneInfo('America/New_York')
+MONTHS = {m: i for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
+                                      'September', 'October', 'November', 'December'], 1)}
+VALIDATED = dict(   # research/exp_macro.py, scheduled FOMC decisions 2022-2026, BTCUSDT hourly
+    sample='39 Fed decisions, 2022-2026', btc_4h_x=2.24, btc_4h_larger=0.92, btc_1h_x=2.96,
+    eth_4h_x=2.11, eth_4h_larger=0.85, before_x=0.89, drift='no reliable direction before or after')
+
+
+def parse(html):
+    out = []
+    heads = [(m.start(), int(m.group(1))) for m in re.finditer(r'(\d{4}) FOMC Meetings', html)]
+    for i, (pos, year) in enumerate(heads):
+        seg = html[pos: heads[i + 1][0] if i + 1 < len(heads) else len(html)]
+        for mon, days in re.findall(r'fomc-meeting__month[^>]*>\s*<strong>([^<]+)</strong>.*?fomc-meeting__date[^>]*>([^<]+)<', seg, re.S):
+            mon, days = mon.strip(), days.strip()
+            last_month = mon.split('/')[-1].strip()
+            nums = re.findall(r'\d+', days)
+            if last_month not in MONTHS or not nums or 'notation' in days.lower() or 'unscheduled' in days.lower():
+                continue
+            d = date(year, MONTHS[last_month], int(nums[-1]))
+            t = datetime.combine(d, dtime(14, 0), ET).astimezone(timezone.utc)
+            out.append(dict(time_utc=t.isoformat(), projections='*' in days))
+    return sorted({o['time_utc']: o for o in out}.values(), key=lambda o: o['time_utc'])
+
+
+def calendar(data_dir):
+    f = data_dir / 'fomc_calendar.json'
+    if not f.exists() or time.time() - f.stat().st_mtime > 20 * 3600:
+        try:
+            r = requests.get(URL, timeout=30, headers={'User-Agent': 'ashfall-radar (public dashboard)'})
+            r.raise_for_status()
+            meetings = parse(r.text)
+            if meetings:
+                f.write_text(json.dumps(meetings, indent=1), encoding='utf-8')
+        except Exception as e:                       # noqa: BLE001 -- keep the last good copy
+            log.warning(f'Fed calendar: {type(e).__name__}')
+    return json.loads(f.read_text(encoding='utf-8')) if f.exists() else []
+
+
+def upcoming(data_dir, n=3):
+    now = datetime.now(timezone.utc).isoformat()
+    return [m for m in calendar(data_dir) if m['time_utc'] > now][:n]

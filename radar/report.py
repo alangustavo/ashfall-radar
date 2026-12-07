@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, paper, turbulence
+from . import analysis, macro, paper, turbulence
 from .config import DATA
 
 
@@ -58,6 +58,7 @@ def build(data_dir=None, out_dir='site'):
                    max_payback=analysis.OPP_MAX_PAYBACK_DAYS, min_oi=analysis.OPP_MIN_OI_USD),
     )
     payload['global_now'].pop('hour', None)
+    payload['fed'] = dict(next=macro.upcoming(data_dir), stats=macro.VALIDATED)
     book = paper.load(data_dir)
     payload['paper'] = dict(
         started=(book['started'] or '')[:16].replace('T', ' '), notional=paper.NOTIONAL,
@@ -105,6 +106,8 @@ th{color:var(--text-secondary);font-weight:600}.pos{color:var(--good)}.neg{color
 .b-opp{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
 .b-turb{background:color-mix(in srgb,var(--warning) 18%,transparent);color:var(--warning)}
 .empty{color:var(--text-secondary);font-size:13px}
+.fed-when{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;margin:4px 0}
+#fed-card.soon{box-shadow:inset 4px 0 0 var(--warning)}
 .multiples{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
 details summary{cursor:pointer;font-weight:600}
 footer{color:var(--text-secondary);font-size:12px;margin-top:20px}
@@ -115,6 +118,9 @@ a{color:var(--series-1)}
 <p class="sub">Every Phoenix perp on Solana, compared with Binance and Hyperliquid every hour: funding gap, how long it has lasted,
 what it costs to enter on the real Phoenix order book, and how many days until it pays back. Read-only: nothing here trades.</p>
 <div class="tiles" id="tiles"></div>
+
+<div class="card" id="fed-card"><h2>Scheduled turbulence: next Fed decision</h2>
+<div id="fed"></div></div>
 
 <div class="card"><h2>What is a funding gap?</h2>
 <div class="explain">
@@ -221,6 +227,20 @@ function lineChart(host,pts,opts){if(pts.length<2){el('p',{class:'empty'},host,'
   tip.style.display='block';tip.style.left=(ev.clientX+14)+'px';tip.style.top=(ev.clientY-10)+'px'});
  svg.addEventListener('pointerleave',()=>{hair.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');tip.style.display='none'})}
 tiles();
+{const F=D.fed,host=document.getElementById('fed');
+ if(!F.next.length){el('p',{class:'empty'},host,'Fed calendar unavailable right now.')}else{
+  const t=new Date(F.next[0].time_utc),ms=t-Date.now(),h=Math.max(0,Math.floor(ms/3.6e6)),d=Math.floor(h/24);
+  const when=t.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'})+' UTC';
+  const left=ms<=0?'now':(d?d+' d ':'')+(h%24)+' h';
+  if(ms<48*3.6e6)document.getElementById('fed-card').classList.add('soon');
+  const w=el('div',{class:'fed-when'},host,(ms<48*3.6e6?'⚠ ':'')+when+' · in '+left);
+  el('p',{class:'note'},host,(F.next[0].projections?'With economic projections (dot plot). ':'')+
+   `Since 2022, the 4 hours after a Fed decision moved BTC ${F.stats.btc_4h_x.toFixed(1)}× its usual for that hour `+
+   `(more than usual in ${Math.round(F.stats.btc_4h_larger*100)}% of ${F.stats.sample}); ETH ${F.stats.eth_4h_x.toFixed(1)}×. `+
+   `The hours before are slightly calmer (${F.stats.before_x.toFixed(2)}×). Direction: ${F.stats.drift}. `+
+   `For a carry trade this is a margin warning: both legs cancel in price, but a sharp move can liquidate one of them.`);
+  if(F.next.length>1)el('p',{class:'note'},host,'Then: '+F.next.slice(1).map(m=>new Date(m.time_utc).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})).join(' · ')+
+   ' (14:00 New York). Source: federalreserve.gov.')}}
 const R=D.rules;document.getElementById('opp-note').textContent=
  `A gap of at least ${R.min_gap}% a year, same direction for ${R.min_hours}+ hours, that repays its $1k round-trip cost within ${R.max_payback} days. `+
  (D.hours<R.min_hours?`The radar started ${D.first_hour} UTC: opportunities need ${R.min_hours} hours of history.`:'');

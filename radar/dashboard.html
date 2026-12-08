@@ -52,7 +52,7 @@ th[data-tip]{cursor:help;text-decoration:underline dotted;text-underline-offset:
 .go{display:inline-block;border:1px solid var(--series-1);color:var(--series-1);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;text-decoration:none;margin-right:6px;white-space:nowrap}
 .go:hover{background:color-mix(in srgb,var(--series-1) 12%,transparent)}
 .wallet{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--surface-1);border-radius:8px;padding:10px 12px;margin:0 0 10px;font-size:14px}
-.wallet button{background:var(--series-1);color:#fff;border:0;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer}
+.wallet button,.wallet a.wb{margin-right:6px;text-decoration:none;display:inline-block;background:var(--series-1);color:#fff;border:0;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer}
 .wallet .small{font-size:12px;color:var(--text-secondary);flex-basis:100%}
 .b-turb{background:color-mix(in srgb,var(--warning) 18%,transparent);color:var(--warning)}
 .empty{color:var(--text-secondary);font-size:13px}
@@ -94,7 +94,7 @@ a{color:var(--series-1)}
 </details></div>
 
 <div class="card" id="dex-card"><h2 id="dex-h"></h2><p class="note" id="dex-note"></p>
-<div class="wallet"><button type="button" id="w-btn"></button><span id="w-info"></span><span class="small" id="w-small"></span></div>
+<div class="wallet"><span id="w-btns"></span><span id="w-info"></span><span class="small" id="w-small"></span></div>
 <p id="w-guide" class="note"></p>
 <label class="chk"><input type="checkbox" id="dex-sol"> <span data-i18n="dex_sol"></span></label>
 <div class="tablewrap" id="dex"></div><p class="attr" id="attr-dex"></p>
@@ -124,13 +124,14 @@ a{color:var(--series-1)}
 <script>
 const D=__DATA__;
 const T={
-en:{ w_connect:'Connect Phantom',w_connected:'Connected',w_open_app:'Open in the Phantom app',w_install:'Get Phantom',
- w_none:'Connect a Solana wallet to see what these trades mean with your own balance.',
- w_info:'{pk} · {usdc} USDC · {sol} SOL',
- w_small:'Read-only: the Radar reads your public address and balances from the Solana network. It never asks you to sign, stores nothing and sends nothing.',
+en:{ w_cap:'Sized at most {cap} per side, 2% of the smaller open interest, so the trade does not move these markets.',w_connect:'Connect {w}',w_connected:'{w} connected',w_open_app:'Open in the {w} app',w_install:'Get {w}',w_disconnect:'Disconnect',
+ w_arb:'Arbitrum {pk} · {usdc} USDC',w_guide_arb:' Your USDC on Arbitrum can be deposited on Hyperliquid directly, no bridge needed.',
+ w_none:'Connect a wallet (Phantom, MetaMask, Solflare…) to see what these trades mean with your own balance.',
+ w_info:'Solana {pk} · {usdc} USDC · {sol} SOL',
+ w_small:'Read-only: the Radar reads your public address and balances from Solana (and, for MetaMask, its USDC on Arbitrum). It never asks you to sign, stores nothing and sends nothing.',
  w_guide:'With your {usdc} USDC, for the best pair that uses Solana ({coin}): put {half} on {a} and {half} on {b}, then open {pos} long on {a} and {pos} short on {b} (2× leverage). At today\'s rate that earns about {day} a day. Keep ~0.01 SOL for network fees. An example, not advice.',
  w_guide_bridge:' {venue} is not on Solana: moving USDC there costs a bridge fee, not included.',
- w_zero:'This wallet has no USDC on Solana. You need USDC (not only SOL) to open these trades.',
+ w_zero:'This wallet has no USDC on Solana or Arbitrum. You need USDC (not only SOL) to open these trades.',
  w_low_sol:'Low SOL: keep at least ~0.01 SOL to pay Solana network fees.',
  c_go:'Open',tip_go:'Opens each venue\'s own page for this market in a new tab. You place the orders there, with your wallet or account.',
  go_buy:'buy ↗ {v}',go_sell:'sell ↗ {v}',
@@ -235,13 +236,14 @@ en:{ w_connect:'Connect Phantom',w_connected:'Connected',w_open_app:'Open in the
   'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
   'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
  foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
-pt:{ w_connect:'Conectar Phantom',w_connected:'Conectada',w_open_app:'Abrir no app da Phantom',w_install:'Instalar a Phantom',
- w_none:'Conecte uma carteira Solana para ver o que essas operações significam com o seu saldo.',
- w_info:'{pk} · {usdc} USDC · {sol} SOL',
- w_small:'Só leitura: o Radar lê o seu endereço público e os saldos na rede Solana. Ele nunca pede assinatura, não guarda nada e não envia nada.',
+pt:{ w_cap:'Tamanho limitado a {cap} por lado, 2% das posições abertas da perna menor, para a operação não mexer nesses mercados.',w_connect:'Conectar {w}',w_connected:'{w} conectada',w_open_app:'Abrir no app {w}',w_install:'Instalar {w}',w_disconnect:'Desconectar',
+ w_arb:'Arbitrum {pk} · {usdc} USDC',w_guide_arb:' O seu USDC na Arbitrum pode ser depositado direto na Hyperliquid, sem ponte.',
+ w_none:'Conecte uma carteira (Phantom, MetaMask, Solflare…) para ver o que essas operações significam com o seu saldo.',
+ w_info:'Solana {pk} · {usdc} USDC · {sol} SOL',
+ w_small:'Só leitura: o Radar lê o seu endereço público e os saldos na Solana (e, na MetaMask, o USDC na Arbitrum). Ele nunca pede assinatura, não guarda nada e não envia nada.',
  w_guide:'Com os seus {usdc} USDC, no melhor par que usa a Solana ({coin}): coloque {half} na {a} e {half} na {b}, depois abra uma compra de {pos} na {a} e uma venda de {pos} na {b} (alavancagem 2×). Na taxa de hoje, isso rende cerca de {day} por dia. Deixe ~0,01 SOL para as taxas da rede. É um exemplo, não uma recomendação.',
  w_guide_bridge:' A {venue} não fica na Solana: levar USDC até lá cobra uma taxa de ponte, que não está na conta.',
- w_zero:'Esta carteira não tem USDC na Solana. Para abrir essas operações você precisa de USDC (não só SOL).',
+ w_zero:'Esta carteira não tem USDC na Solana nem na Arbitrum. Para abrir essas operações você precisa de USDC (não só SOL).',
  w_low_sol:'Pouco SOL: deixe pelo menos ~0,01 SOL para pagar as taxas da rede Solana.',
  c_go:'Abrir',tip_go:'Abre a página da própria corretora para este mercado, numa nova aba. Você faz as ordens lá, com a sua carteira ou conta.',
  go_buy:'comprar ↗ {v}',go_sell:'vender ↗ {v}',
@@ -426,11 +428,29 @@ const usdcAccount=pk=>pda([b58d(pk),b58d('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623
 async function walletBalances(pk){const [b,ata]=await Promise.all([rpc('getBalance',[pk]),usdcAccount(pk)]);
  const a=await rpc('getAccountInfo',[ata,{encoding:'jsonParsed'}]);const v=a&&a.value;
  return {sol:b.value/1e9,usdc:v?(v.data.parsed.info.tokenAmount.uiAmount||0):0,usdc_account:ata}}
-async function connectWallet(){const p=(window.phantom&&window.phantom.solana)||window.solana;
- if(!p||!p.isPhantom){const mobile=/Android|iPhone|iPad/i.test(navigator.userAgent);
-  location.href=mobile?'https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin):'https://phantom.app/download';return}
- const res=await p.connect();const pk=(res&&res.publicKey||p.publicKey).toString();W={pk,usdc:null,sol:null};render();
- try{Object.assign(W,await walletBalances(pk))}catch(e){W.err=String(e.message||e)}
+// Wallet discovery: Solana wallets announce themselves with the Wallet Standard (Phantom, Solflare, Backpack and
+// MetaMask, which has Solana accounts); EVM wallets with EIP-6963. Read-only: connect, read balances, nothing else.
+const SOLW={},EVMW={};
+const _reg=(...ws)=>{for(const w of ws)if((w.chains||[]).includes('solana:mainnet')&&w.features&&w.features['standard:connect'])SOLW[w.name]=w;render&&setTimeout(render,0);return()=>{}};
+window.addEventListener('wallet-standard:register-wallet',e=>{try{e.detail({register:_reg})}catch(x){}});
+window.dispatchEvent(new CustomEvent('wallet-standard:app-ready',{detail:{register:_reg}}));
+window.addEventListener('eip6963:announceProvider',e=>{EVMW[e.detail.info.name]=e.detail.provider;setTimeout(render,0)});
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+const MOBILE=/Android|iPhone|iPad/i.test(navigator.userAgent);
+const APP_LINK={Phantom:()=>'https://phantom.app/ul/browse/'+encodeURIComponent(location.href)+'?ref='+encodeURIComponent(location.origin),
+ MetaMask:()=>'https://metamask.app.link/dapp/'+location.href.replace(/^https?:\/\//,'')};
+const INSTALL={Phantom:'https://phantom.app/download',MetaMask:'https://metamask.io/download/'};
+const ARB_USDC='0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
+async function arbUsdc(addr){const r=await fetch('https://arb1.arbitrum.io/rpc',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to:ARB_USDC,data:'0x70a08231'+addr.slice(2).toLowerCase().padStart(64,'0')},'latest']})});
+ const j=await r.json();if(j.error)throw new Error(j.error.message);return Number(BigInt(j.result))/1e6}
+async function connectWallet(name){W={name,pk:null,evm:null,usdc:null,sol:null,usdc_arb:null};const sw=SOLW[name],ev=EVMW[name];
+ if(sw){const r=await sw.features['standard:connect'].connect();const acc=((r&&r.accounts)||sw.accounts).find(a=>(a.chains||sw.chains).some(c=>c.startsWith('solana:')));if(acc)W.pk=acc.address}
+ if(ev&&(name==='MetaMask'||!sw)){try{const a=await ev.request({method:'eth_requestAccounts'});if(a&&a[0])W.evm=a[0]}catch(e){if(!W.pk)throw e}}
+ if(!W.pk&&!W.evm){W=null;render();return}
+ render();
+ try{const jobs=[];if(W.pk)jobs.push(walletBalances(W.pk).then(b=>Object.assign(W,b)));if(W.evm)jobs.push(arbUsdc(W.evm).then(v=>{W.usdc_arb=v}));
+  await Promise.all(jobs)}catch(e){W.err=String(e.message||e)}
  render()}
 const ranked=D.markets.filter(r=>r.hedge_venue&&r.carry_avg24!=null&&r.payback_days!=null&&(r.oi_usd||0)>=R.min_oi).sort((a,b)=>(b.opportunity-a.opportunity)||(b.carry_avg24-a.carry_avg24));
 const tradeTxt=r=>r.hedge_venue?tr(r.side==='Long Phoenix'?'trade_l':'trade_s',{v:r.hedge_venue}):'—';
@@ -491,18 +511,25 @@ function render(){
    [tr('c_payback'),r=>r.payback_days==null?'—':num(r.payback_days,1)+' '+tr('d'),tr('tip_payback')],
    [tr('c_open'),r=>hrs(r.hours_open),tr('tip_open_dex')],[tr('c_nvx'),r=>r.venues_n,tr('tip_nvx')],
    [tr('c_go'),r=>{const fb=v=>['Phoenix','Hyperliquid','Lighter','Pacifica'].includes(v)?base_(r.symbol):null;return {links:[goLink('go_buy',r.long_venue,r.long_symbol||fb(r.long_venue)),goLink('go_sell',r.short_venue,r.short_symbol||fb(r.short_venue))]}},tr('tip_go')]],tr(sol?'dex_none_sol':'dex_none'));
-  {const btn=document.getElementById('w-btn'),info=document.getElementById('w-info'),g=document.getElementById('w-guide');
-   const has=!!((window.phantom&&window.phantom.solana)||(window.solana&&window.solana.isPhantom));
-   btn.textContent=W?tr('w_connected'):has?tr('w_connect'):(/Android|iPhone|iPad/i.test(navigator.userAgent)?tr('w_open_app'):tr('w_install'));btn.disabled=!!W;
+  {const host=document.getElementById('w-btns'),info=document.getElementById('w-info'),g=document.getElementById('w-guide');host.replaceChildren();
+   const names=[...new Set([...Object.keys(SOLW),...Object.keys(EVMW).filter(n=>n==='MetaMask')])];
+   if(W){el('button',{type:'button',disabled:''},host,tr('w_connected',{w:W.name}));const d=el('button',{type:'button'},host,tr('w_disconnect'));d.addEventListener('click',()=>{W=null;render()})}
+   else if(names.length){for(const n of names){const b=el('button',{type:'button'},host,tr('w_connect',{w:n}));b.addEventListener('click',()=>connectWallet(n).catch(()=>{W=null;render()}))}}
+   else for(const n of ['Phantom','MetaMask'])el('a',{class:'wb',href:MOBILE?APP_LINK[n]():INSTALL[n],style:'background:var(--series-1);color:#fff;border-radius:6px;padding:6px 12px;font-weight:600'},host,tr(MOBILE?'w_open_app':'w_install',{w:n}));
    document.getElementById('w-small').textContent=tr('w_small');g.replaceChildren();
    if(!W){info.textContent=tr('w_none')}else{
-    info.textContent=tr('w_info',{pk:W.pk.slice(0,4)+'…'+W.pk.slice(-4),usdc:W.usdc==null?'…':num(W.usdc,2),sol:W.sol==null?'…':num(W.sol,3)});
-    if(W.err)g.textContent=W.err;else if(W.usdc!=null){const top=P.find(p=>SOLANA_V.has(p.long_venue)||SOLANA_V.has(p.short_venue))||P[0];
-     if(W.usdc<1)g.textContent=tr('w_zero');
-     else if(top){const half=W.usdc/2,f=v=>(L==='pt'?'US$ ':'$')+num(v,2);
-      let t=tr('w_guide',{usdc:num(W.usdc,2),coin:base_(top.symbol),half:f(half),pos:f(half*2),a:top.long_venue,b:top.short_venue,day:f(half*2*top.carry_avg/100/365)});
-      const off=[top.long_venue,top.short_venue].find(v=>!SOLANA_V.has(v));if(off)t+=tr('w_guide_bridge',{venue:off});
-      if(W.sol!=null&&W.sol<0.01)t+=' '+tr('w_low_sol');g.textContent=t}}}}
+    const sh=a=>a.slice(0,4)+'…'+a.slice(-4),parts=[];
+    if(W.pk)parts.push(tr('w_info',{pk:sh(W.pk),usdc:W.usdc==null?'…':num(W.usdc,2),sol:W.sol==null?'…':num(W.sol,3)}));
+    if(W.evm)parts.push(tr('w_arb',{pk:sh(W.evm),usdc:W.usdc_arb==null?'…':num(W.usdc_arb,2)}));
+    info.textContent=parts.join('  ·  ');
+    const total=(W.usdc||0)+(W.usdc_arb||0),ready=(!W.pk||W.usdc!=null)&&(!W.evm||W.usdc_arb!=null);
+    if(W.err)g.textContent=W.err;else if(ready){const top=(W.pk&&P.find(p=>SOLANA_V.has(p.long_venue)||SOLANA_V.has(p.short_venue)))||P[0];
+     if(total<1)g.textContent=tr('w_zero');
+     else if(top){const cap=0.02*Math.min(top.long_oi_usd||Infinity,top.short_oi_usd||Infinity),capped=total>cap,half=Math.min(total,cap)/2,f=v=>(L==='pt'?'US$ ':'$')+num(v,2);
+      let t=tr('w_guide',{usdc:num(total,2),coin:base_(top.symbol),half:f(half),pos:f(half*2),a:top.long_venue,b:top.short_venue,day:f(half*2*top.carry_avg/100/365)});
+      const off=[top.long_venue,top.short_venue].find(v=>!SOLANA_V.has(v));
+      if(off==='Hyperliquid'&&(W.usdc_arb||0)>=half*0.99)t+=tr('w_guide_arb');else if(off)t+=tr('w_guide_bridge',{venue:off});
+      if(capped)t+=' '+tr('w_cap',{cap:f(cap)});if(W.pk&&W.sol!=null&&W.sol<0.01)t+=' '+tr('w_low_sol');g.textContent=t}}}}
   document.getElementById('attr-dex').innerHTML=tr('attr_dex');
   const h=document.getElementById('dex-how');h.replaceChildren();const ol=el('ol',{class:'steps'},h);for(const st of T[L].dex_how)el('li',{},ol,st)}
  // stake + short
@@ -571,6 +598,6 @@ function render(){
 }
 for(const b of ['en','pt'])document.getElementById('b-'+b).addEventListener('click',()=>{L=b;localStorage.setItem('radar-lang',b);render()});
 document.getElementById('dex-sol').addEventListener('change',render);
-document.getElementById('w-btn').addEventListener('click',()=>connectWallet().catch(e=>{W=null;render()}));
+
 render();
 </script></body></html>

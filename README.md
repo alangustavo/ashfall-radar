@@ -68,10 +68,11 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
   coin across venues and gives open interest and spread; the funding is each DEX's own exact rate. Every hour the
   best pair per coin is saved, so the dashboard shows how long each pair has stayed open. Pairs fully on Solana
   (Phoenix + Pacifica) are marked. Phoenix pairs also show their best DEX-only hedge.
-- **Connect a Solana wallet (read-only) and open each leg**: a "Connect Phantom" button reads the wallet's
+- **Connect a wallet (read-only) and open each leg**: Phantom, MetaMask, Solflare or any Wallet Standard wallet. The button reads the wallet's
   public address, its SOL balance and its USDC balance straight from the Solana network (the USDC account is found
   by deriving its associated token address in the browser), and turns the best Solana pair into an example with
-  that balance: how much to put on each venue, the position size at 2× and what it earns a day. Every pair has
+  that balance (plus, for MetaMask, its USDC on Arbitrum, where Hyperliquid deposits come from): how much to put on
+  each venue, the position size at 2× (capped at 2% of the smaller leg's open interest) and what it earns a day. Every pair has
   buy / sell buttons that open the market on each venue's own site. The Radar never asks for a signature, stores
   nothing and sends nothing. On a phone, the button opens the page inside the Phantom app.
 - **How to do it**: each trade has a step-by-step guide with today's numbers, for $100 and for $1,000
@@ -103,7 +104,7 @@ After each snapshot it rebuilds a static dashboard and pushes it to the `gh-page
 
 ## How Solana is used
 
-- **Wallet**: users connect Phantom; the dashboard reads their SOL and USDC balances from a Solana RPC
+- **Wallet**: users connect Phantom, MetaMask (Solana account) or any Wallet Standard wallet; the dashboard reads their SOL and USDC balances from a Solana RPC
   (`getBalance`, and `getAccountInfo` on the wallet's USDC associated token account, derived client-side) and sizes
   the trade guide to what they hold. Read-only: no signature is requested.
 

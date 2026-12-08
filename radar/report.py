@@ -118,6 +118,8 @@ def build(data_dir=None, out_dir='site'):
     out.mkdir(parents=True, exist_ok=True)
     html = TEMPLATE.replace('__DATA__', json.dumps(payload, default=str).replace('</', '<\\/'))
     (out / 'index.html').write_text(html, encoding='utf-8')
+    for icon in ('favicon.svg', 'apple-touch-icon.png'):                   # tab and home-screen icons
+        (out / icon).write_bytes((_HERE / icon).read_bytes())
     return out / 'index.html'
 
 

@@ -86,6 +86,12 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
   each venue, the position size at 2× (capped at 2% of the smaller leg's open interest) and what it earns a day. Every pair has
   buy / sell buttons that open the market on each venue's own site. The Radar never asks for a signature, stores
   nothing and sends nothing. On a phone, the button opens the page inside the Phantom app.
+- **How much fits**: every pair shows the largest amount per side it can take, and the dashboard adds them up.
+  Two limits: at most 5% of the smaller leg's open interest (a bigger position moves the very funding it is
+  there to collect), and, for Phoenix pairs, only sizes whose cost (walked on the live order book at $1k, $2.5k,
+  $5k, $10k, $25k, $50k and $100k) still repays within 5 days. On 8 Dec 2026 most Phoenix opportunities fit only
+  $400 to $7,000 per side (about $39k in total), the DEX-only pairs about $216k: a carry trade has a capacity,
+  and money beyond it closes the gap it came to earn.
 - **How to do it**: each trade has a step-by-step guide with today's numbers, for $100 and for $1,000
   (fixed transfer fees matter at $100).
 

@@ -2,7 +2,7 @@
 what does it cost to enter and exit on the real Phoenix book, and how many days until it pays that back."""
 import pandas as pd
 
-from .config import DATA
+from .config import DATA, MAX_OI_SHARE
 
 MIN_GAP_APR = 15.0            # |gap| that counts as "open" for persistence
 OPP_MIN_HOURS = 6             # an opportunity has lasted at least this many hours ...
@@ -33,6 +33,24 @@ def _persistence(gaps):
         else:
             break
     return n
+
+
+def capacity(row, ladder):
+    """Largest size per side (USD) a Phoenix pair can take: at most MAX_OI_SHARE of the smaller leg's open
+    interest, and no larger than the biggest measured size whose round trip still repays within
+    OPP_MAX_PAYBACK_DAYS at the 24h average carry. Returns (usd, what limits it)."""
+    carry = row.get('carry_avg24')
+    costs = ladder.get(row['symbol'])
+    if not costs or not carry or carry <= 0:
+        return None, None
+    hs = row.get('hedge_spread_pct') or 0.0
+    ok = [int(s) for s, c in costs.items() if c is not None and (c + hs) / (carry / 365) <= OPP_MAX_PAYBACK_DAYS]
+    by_cost = max(ok) if ok else 0
+    ois = [x for x in (row.get('oi_usd'), row.get('hedge_oi_usd')) if x]
+    by_oi = MAX_OI_SHARE * min(ois) if ois else None
+    if by_oi is not None and by_oi < by_cost:
+        return round(by_oi, -1), 'oi'
+    return by_cost, 'cost' if by_cost < max(int(s) for s in costs) else 'ladder'
 
 
 def summary(m):

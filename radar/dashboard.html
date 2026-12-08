@@ -85,7 +85,7 @@ a{color:var(--series-1)}
 </div></div>
 
 <div class="card"><h2 data-i18n="pairs_h"></h2><p class="note" id="pairs-note"></p>
-<div class="tablewrap" id="pairs"></div>
+<div class="tablewrap" id="pairs"></div><p class="note" id="pairs-cap"></p>
 <p class="attr" id="attr-pairs"></p>
 <details id="howto-pair"><summary data-i18n="howto_pair_s"></summary><div id="howto-pair-body"></div></details>
 <details><summary data-i18n="details"></summary>
@@ -97,7 +97,7 @@ a{color:var(--series-1)}
 <div class="wallet"><span id="w-btns"></span><span id="w-info"></span><span class="small" id="w-small"></span></div>
 <p id="w-guide" class="note"></p>
 <label class="chk"><input type="checkbox" id="dex-sol"> <span data-i18n="dex_sol"></span></label>
-<div class="tablewrap" id="dex"></div><p class="attr" id="attr-dex"></p>
+<div class="tablewrap" id="dex"></div><p class="note" id="dex-cap"></p><p class="attr" id="attr-dex"></p>
 <details><summary data-i18n="dex_how_s"></summary><div id="dex-how"></div></details></div>
 
 <div class="card"><h2 data-i18n="stake_h"></h2><p class="note" data-i18n="stake_note"></p>
@@ -128,7 +128,7 @@ a{color:var(--series-1)}
 <script>
 const D=__DATA__;
 const T={
-en:{ w_cap:'Sized at most {cap} per side, 2% of the smaller open interest, so the trade does not move these markets.',w_connect:'Connect {w}',w_connected:'{w} connected',w_open_app:'Open in the {w} app',w_install:'Get {w}',w_disconnect:'Disconnect',
+en:{ w_cap:'Sized at most {cap} per side, {s}% of the smaller open interest, so the trade does not move these markets.',w_connect:'Connect {w}',w_connected:'{w} connected',w_open_app:'Open in the {w} app',w_install:'Get {w}',w_disconnect:'Disconnect',
  w_arb:'Arbitrum {pk} · {usdc} USDC',w_guide_arb:' Your USDC on Arbitrum can be deposited on Hyperliquid directly, no bridge needed.',
  w_none:'Connect a wallet (Phantom, MetaMask, Solflare…) to see what these trades mean with your own balance.',
  w_info:'Solana {pk} · {usdc} USDC · {sol} SOL',
@@ -196,6 +196,11 @@ en:{ w_cap:'Sized at most {cap} per side, 2% of the smaller open interest, so th
   'Watch the collateral: if {base} rises 50%+, the short can be liquidated. Add USDC (or sell a little {tok}) in time, above all before Fed and CPI releases.'],
  stake_none:'Staking data unavailable right now.',
  sub:'Funding compared every hour across 16 perp venues: Phoenix and 8 more decentralised exchanges (Hyperliquid, Aster, Lighter, Pacifica…) plus Binance, Bybit, OKX and 4 more. The gap, how long it has lasted, what it costs to enter, and how many days until it pays back. Read-only: nothing here trades.',
+ c_fits:'Fits up to, per side',tip_fits:'The largest amount per side this pair can take: at most {s}% of the smaller leg’s open interest (a bigger position moves the very funding it is there to collect), and only sizes whose cost, measured on the live Phoenix order book, still repays within {d} days.',
+ tip_fits_dex:'The largest amount per side: at most {s}% of the smaller leg’s open interest. A bigger position moves the very funding it is there to collect.',
+ cap_none:'too costly',hero_fit:' It fits up to <b>{cap} per side</b>; beyond that, the cost or the size of the market eats the gain.',
+ cap_total:'Together, today’s opportunities fit about <b>{t} per side</b>. Money beyond that would mostly close the gaps it came to earn.',
+ cap_total_dex:'Together, these pairs fit about <b>{t} per side</b>.',
  hero_k:'Best pair right now',
  hero:'Buy <b>{sym}</b> on Phoenix and sell it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
  hero_s:'Sell <b>{sym}</b> on Phoenix and buy it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
@@ -259,7 +264,7 @@ en:{ w_cap:'Sized at most {cap} per side, 2% of the smaller open interest, so th
   'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
   'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
  foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
-pt:{ w_cap:'Tamanho limitado a {cap} por lado, 2% das posições abertas da perna menor, para a operação não mexer nesses mercados.',w_connect:'Conectar {w}',w_connected:'{w} conectada',w_open_app:'Abrir no app {w}',w_install:'Instalar {w}',w_disconnect:'Desconectar',
+pt:{ w_cap:'Tamanho limitado a {cap} por lado, {s}% das posições abertas da perna menor, para a operação não mexer nesses mercados.',w_connect:'Conectar {w}',w_connected:'{w} conectada',w_open_app:'Abrir no app {w}',w_install:'Instalar {w}',w_disconnect:'Desconectar',
  w_arb:'Arbitrum {pk} · {usdc} USDC',w_guide_arb:' O seu USDC na Arbitrum pode ser depositado direto na Hyperliquid, sem ponte.',
  w_none:'Conecte uma carteira (Phantom, MetaMask, Solflare…) para ver o que essas operações significam com o seu saldo.',
  w_info:'Solana {pk} · {usdc} USDC · {sol} SOL',
@@ -327,6 +332,11 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, 2% das posições abertas da pern
   'Cuide da garantia: se o {base} subir 50%+, a venda pode ser liquidada. Coloque mais USDC (ou venda um pouco de {tok}) a tempo, sobretudo antes de FED e inflação.'],
  stake_none:'Dados de staking indisponíveis agora.',
  sub:'Funding comparado a cada hora em 16 corretoras de perpétuos: a Phoenix e mais 8 descentralizadas (Hyperliquid, Aster, Lighter, Pacifica…), além de Binance, Bybit, OKX e mais 4. A diferença, há quanto tempo dura, quanto custa entrar e em quantos dias o custo se paga. Só leitura: nada aqui opera.',
+ c_fits:'Cabe até, por lado',tip_fits:'O valor máximo por lado que este par aceita: no máximo {s}% das posições abertas da perna menor (uma posição maior muda o próprio funding que veio receber), e só tamanhos cujo custo, medido no livro de ofertas real da Phoenix, ainda se paga em até {d} dias.',
+ tip_fits_dex:'O valor máximo por lado: no máximo {s}% das posições abertas da perna menor. Uma posição maior muda o próprio funding que veio receber.',
+ cap_none:'cara demais',hero_fit:' Cabe até <b>{cap} por lado</b>; acima disso, o custo ou o tamanho do mercado come o ganho.',
+ cap_total:'Somadas, as oportunidades de hoje cabem cerca de <b>{t} por lado</b>. Dinheiro além disso acabaria fechando as diferenças que veio ganhar.',
+ cap_total_dex:'Somados, estes pares cabem cerca de <b>{t} por lado</b>.',
  hero_k:'Melhor par agora',
  hero:'Comprar <b>{sym}</b> na Phoenix e vender na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
  hero_s:'Vender <b>{sym}</b> na Phoenix e comprar na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
@@ -534,9 +544,11 @@ function render(){
  for(const b of ['en','pt'])document.getElementById('b-'+b).setAttribute('aria-pressed',String(b===L));
  for(const e of document.querySelectorAll('[data-i18n]'))e.innerHTML=tr(e.dataset.i18n);
  // hero
+ const CP=D.capacity||{oi_share:0.05,payback_days:5},capTxt=r=>r.capacity_usd==null?'—':r.capacity_usd<=0?{text:tr('cap_none'),cls:'muted'}:usd(r.capacity_usd)+(r.capacity_by==='ladder'?'+':'');
+ const capSum=rs=>rs.reduce((a,r)=>a+(r.capacity_usd>0?r.capacity_usd:0),0),capP={s:Math.round(CP.oi_share*100),d:CP.payback_days};
  const best=ranked[0],hero=document.getElementById('hero'),hw=document.getElementById('hero-warn');
  if(best){hero.innerHTML=tr(best.side==='Long Phoenix'?'hero':'hero_s',{sym:best.symbol,venue:best.hedge_venue||'—',apr:num(best.carry_avg24,0),
-   day:num(perDay(best.carry_avg24),2),cost:num(best.cost_1k,2),pb:num(best.payback_days,1),h:best.hours_open});
+   day:num(perDay(best.carry_avg24),2),cost:num(best.cost_1k,2),pb:num(best.payback_days,1),h:best.hours_open})+(best.capacity_usd>0?tr('hero_fit',{cap:usd(best.capacity_usd)+(best.capacity_by==='ladder'?'+':'')}):'');
   hw.textContent=best.opportunity?tr('hero_ok'):tr('hero_wait',{n:R.min_hours})}else{hero.textContent=tr('hero_none');hw.textContent=''}
  // tiles
  const ti=document.getElementById('tiles');ti.replaceChildren();const g=D.global_now||{};
@@ -600,8 +612,9 @@ function render(){
    [tr('c_earns'),r=>({text:'+'+num(r.carry_avg,0)+'%',cls:'pos'}),tr('tip_earns')],
    [tr('c_day'),r=>(L==='pt'?'US$ ':'$')+num(perDay(r.carry_avg),2),tr('tip_day')],
    [tr('c_payback'),r=>r.payback_days==null?'—':num(r.payback_days,1)+' '+tr('d'),tr('tip_payback')],
-   [tr('c_open'),r=>hrs(r.hours_open),tr('tip_open_dex')],[tr('c_nvx'),r=>r.venues_n,tr('tip_nvx')],
+   [tr('c_open'),r=>hrs(r.hours_open),tr('tip_open_dex')],[tr('c_nvx'),r=>r.venues_n,tr('tip_nvx')],[tr('c_fits'),capTxt,tr('tip_fits_dex',capP)],
    [tr('c_go'),r=>{const fb=v=>['Phoenix','Hyperliquid','Lighter','Pacifica'].includes(v)?base_(r.symbol):null;return {links:[goLink('go_buy',r.long_venue,r.long_symbol||fb(r.long_venue)),goLink('go_sell',r.short_venue,r.short_symbol||fb(r.short_venue))]}},tr('tip_go')]],tr(sol?'dex_none_sol':'dex_none'));
+  {const t=capSum(P);document.getElementById('dex-cap').innerHTML=t?tr('cap_total_dex',{t:usd(t)}):''}
   {const host=document.getElementById('w-btns'),info=document.getElementById('w-info'),g=document.getElementById('w-guide');host.replaceChildren();
    const names=[...new Set([...Object.keys(SOLW),...Object.keys(EVMW).filter(n=>n==='MetaMask')])];
    if(W){el('button',{type:'button',disabled:''},host,tr('w_connected',{w:W.name}));const d=el('button',{type:'button'},host,tr('w_disconnect'));d.addEventListener('click',()=>{W=null;render()})}
@@ -616,11 +629,11 @@ function render(){
     const total=(W.usdc||0)+(W.usdc_arb||0),ready=(!W.pk||W.usdc!=null)&&(!W.evm||W.usdc_arb!=null);
     if(W.err)g.textContent=W.err;else if(ready){const top=(W.pk&&P.find(p=>SOLANA_V.has(p.long_venue)||SOLANA_V.has(p.short_venue)))||P[0];
      if(total<1)g.textContent=tr('w_zero');
-     else if(top){const cap=0.02*Math.min(top.long_oi_usd||Infinity,top.short_oi_usd||Infinity),capped=total>cap,half=Math.min(total,cap)/2,f=v=>(L==='pt'?'US$ ':'$')+num(v,2);
+     else if(top){const cap=CP.oi_share*Math.min(top.long_oi_usd||Infinity,top.short_oi_usd||Infinity),capped=total>cap,half=Math.min(total,cap)/2,f=v=>(L==='pt'?'US$ ':'$')+num(v,2);
       let t=tr('w_guide',{usdc:num(total,2),coin:base_(top.symbol),half:f(half),pos:f(half*2),a:top.long_venue,b:top.short_venue,day:f(half*2*top.carry_avg/100/365)});
       const off=[top.long_venue,top.short_venue].find(v=>!SOLANA_V.has(v));
       if(off==='Hyperliquid'&&(W.usdc_arb||0)>=half*0.99)t+=tr('w_guide_arb');else if(off)t+=tr('w_guide_bridge',{venue:off});
-      if(capped)t+=' '+tr('w_cap',{cap:f(cap)});if(W.pk&&W.sol!=null&&W.sol<0.01)t+=' '+tr('w_low_sol');g.textContent=t}}}}
+      if(capped)t+=' '+tr('w_cap',{cap:f(cap),s:Math.round(CP.oi_share*100)});if(W.pk&&W.sol!=null&&W.sol<0.01)t+=' '+tr('w_low_sol');g.textContent=t}}}}
   document.getElementById('attr-dex').innerHTML=tr('attr_dex');
   const h=document.getElementById('dex-how');h.replaceChildren();const ol=el('ol',{class:'steps'},h);for(const st of T[L].dex_how)el('li',{},ol,st)}
  // stake + short
@@ -644,8 +657,9 @@ function render(){
   [tr('c_earns'),r=>({text:'+'+num(r.carry_avg24,0)+'%',cls:'pos'}),tr('tip_earns')],
   [tr('c_day'),r=>(L==='pt'?'US$ ':'$')+num(perDay(r.carry_avg24),2),tr('tip_day')],
   [tr('c_payback'),r=>num(r.payback_days,1)+' '+(L==='pt'?'dias':'days'),tr('tip_payback')],
-  [tr('c_open'),r=>hrs(r.hours_open),tr('tip_open')],
+  [tr('c_open'),r=>hrs(r.hours_open),tr('tip_open')],[tr('c_fits'),capTxt,tr('tip_fits',capP)],
   [tr('c_go'),r=>{const lp=r.side==='Long Phoenix';return {links:lp?[goLink('go_buy','Phoenix',r.symbol),goLink('go_sell',r.hedge_venue,r.hedge_symbol)]:[goLink('go_sell','Phoenix',r.symbol),goLink('go_buy',r.hedge_venue,r.hedge_symbol)]}},tr('tip_go')]],tr('no_cand'));
+ {const t=capSum(ranked.filter(r=>r.opportunity));document.getElementById('pairs-cap').innerHTML=t?tr('cap_total',{t:usd(t)}):''}
  const pc=v=>v==null?{text:tr('thin'),cls:'muted'}:num(v,2)+'%';
  table('pairs-full',D.markets.filter(r=>r.carry_avg24!=null).sort((a,b)=>b.carry_avg24-a.carry_avg24).slice(0,25),[
   [tr('c_market'),r=>r.symbol,tr('tip_market')],[tr('c_phx'),r=>apr(r.phoenix_apr),tr('tip_phx')],

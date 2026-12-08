@@ -11,13 +11,14 @@ Per Phoenix market:
 Global: total market cap, BTC/ETH/SOL dominance (Coingecko).
 """
 import csv
+import json
 import logging
 import statistics
 import time
 from datetime import datetime, timezone
 
 from . import analysis, coingecko, dexscan, hedge, paper, site, staking, turbulence, venues
-from .config import DATA
+from .config import DATA, SIZE_LADDER
 
 log = logging.getLogger('radar')
 TURBULENCE_MIN_OI_USD = 100_000          # only markets with real Phoenix open interest get the volume check
@@ -102,6 +103,7 @@ def snapshot():
                  turbulence=bool(v.get('vol_ratio') and v['vol_ratio'] >= turbulence.THRESHOLD))
 
     # measured entry+exit cost on the live Phoenix book, only where a carry trade is plausible
+    ladder = {}
     for r in rows:
         r.update(cost_1k_pct=None, cost_5k_pct=None, spot_depth_up_usd=None, spot_depth_down_usd=None)
         edge = max(abs(r['funding_spread_apr'] or 0), r['carry_apr'] or 0)
@@ -112,12 +114,15 @@ def snapshot():
                 except Exception as e:               # noqa: BLE001
                     log.warning(f"spot depth {r['symbol']}: {type(e).__name__}")
             try:
-                c = venues.phoenix_round_trip_cost_pct(r['symbol'], r['taker_fee'])
+                c = venues.phoenix_round_trip_cost_pct(r['symbol'], r['taker_fee'], SIZE_LADDER)
                 r.update(cost_1k_pct=c[1000], cost_5k_pct=c[5000])
+                ladder[r['symbol']] = c
             except Exception as e:                   # noqa: BLE001
                 log.warning(f"order book {r['symbol']}: {type(e).__name__}")
             time.sleep(0.35)
 
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / 'cost_ladder.json').write_text(json.dumps(ladder), encoding='utf-8')   # cost by size, for capacity
     g = dict(hour=ts, **coingecko.global_market())
     return rows, g, quotes
 

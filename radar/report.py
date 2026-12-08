@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import analysis, dex, dexscan, macro, odds, paper, turbulence
-from .config import DATA
+from .config import DATA, MAX_OI_SHARE, SIZE_LADDER
 
 
 def _dominance_daily(data_dir):
@@ -66,6 +66,8 @@ def _dex_pairs(data_dir, top=15):
         leg = legs.get(k) or {}
         r.update(long_symbol=leg.get('long_symbol'), short_symbol=leg.get('short_symbol'))
         r['payback_days'] = r['cost_pct'] / (r['carry_avg'] / 365) if r['carry_avg'] > 0 else None
+        # DEX legs: cost is spread + fees (no book walked), so only the open-interest rule limits the size
+        r['capacity_usd'] = round(MAX_OI_SHARE * min(r['long_oi_usd'], r['short_oi_usd']), -1)
         out.append({k2: _clean(v) for k2, v in r.items() if k2 != 'hour'})
     return out
 
@@ -76,6 +78,10 @@ def build(data_dir=None, out_dir='site'):
     s = analysis.summary(m)
     rows = [{k: _clean(v) for k, v in r.items()} for r in s.to_dict('records')] if len(s) else []
     top = [r['symbol'] for r in rows if r['gap_avg24'] is not None][:6]
+    lf = data_dir / 'cost_ladder.json'
+    ladder = json.loads(lf.read_text(encoding='utf-8')) if lf.exists() else {}
+    for r in rows:
+        r['capacity_usd'], r['capacity_by'] = analysis.capacity(r, ladder)
     payload = dict(
         generated=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
         first_hour=str(m.hour.min())[:16] if len(m) else None, last_hour=str(m.hour.max())[:16] if len(m) else None,
@@ -95,6 +101,8 @@ def build(data_dir=None, out_dir='site'):
     cf = data_dir / 'cg_stats.json'
     payload['cg'] = json.loads(cf.read_text(encoding='utf-8')) if cf.exists() else {}
     payload['cg']['dominance_days'] = len(payload['dominance'])
+    payload['capacity'] = dict(oi_share=MAX_OI_SHARE, payback_days=analysis.OPP_MAX_PAYBACK_DAYS,
+                               ladder_max=max(SIZE_LADDER))
     payload['dex'] = dict(pairs=_dex_pairs(data_dir), venues=[dict(name=n, chain=c) for n, c in dex.DEXES.values()] +
                           [dict(name='Phoenix', chain='Solana')], min_oi=dexscan.MIN_OI_USD, taker=dexscan.TAKER_PCT)
     book = paper.load(data_dir)

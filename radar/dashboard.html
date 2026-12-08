@@ -197,6 +197,14 @@ en:{ w_cap:'Sized at most {cap} per side, 2% of the smaller open interest, so th
  macro_proj:'With economic projections (dot plot). ',macro_src:'Sources: federalreserve.gov (Fed decisions, 14:00 New York) and FRED, St. Louis Fed (CPI, jobs, PCE, 08:30 New York). GDP releases showed no effect and are not listed.',
  macro_none:'Release calendar unavailable right now.',in:'in',now:'now',d:'d',h:'h',
  ev_FOMC:'Fed decision',ev_CPI:'US inflation (CPI)',ev_Payrolls:'US jobs report',ev_PCE:'PCE inflation',
+ odds_fed:'Prediction markets price this {ev}: <b>{lbl} {p}%</b> on Kalshi{pm}.',odds_pm:', {p}% on Polymarket',
+ odds_warn:'Priced in is not calm: since 2023, {n} of {N} Fed decisions were priced at 90%+ and still moved coins {x}× their usual in the first hour. The rate is rarely the surprise; the statement, the projections and the press conference are.',
+ margin_h:'Holding a hedged pair through a Fed decision',
+ margin_note:'Closing both legs and reopening afterwards costs about {rt}% of the position every time. Adding margin costs nothing but idle cash. How often one leg of an alt pair would have been liquidated in the 24 hours after a Fed decision, with no margin added ({n} cases: {c} altcoins × {d} Fed decisions, 2022–2026):',
+ margin_tail:'At 3× or less, a liquidation was rare even after the Fed; at 10× it hit about one in three. To reduce exposure, cut both legs together: closing only the short (and keeping the staked token or the long) leaves the full price risk. Historical data, not advice.',
+ c_lev:'Leverage',c_liqmove:'Move that liquidates',c_fedliq:'Liquidated after the Fed',c_usualliq:'In a usual week',c_expect:'Market expects',
+ x_cpi:'CPI {v}% m/m',x_jobs:'{v}k jobs',x_u3:'unemployment {v}%',
+ odds_src:'Odds: Kalshi and Polymarket public APIs (mid of best bid and ask), refreshed hourly. Volume shown: thin markets are less reliable. Studies: research/exp_event_margin.py, research/exp_fed_surprise.py.',
  c_release:'Release',c_when:'When',c_in:'In',c_btc1:'BTC 1st hour vs usual',c_above:'Above usual',c_eth1:'ETH 1st hour',
  what_h:'What is a funding gap?',
  e1_h:'Funding',e1:'A perpetual contract never expires, so traders pay each other a small fee every hour (or 4h, 8h) to keep its price near the real price. When most traders are <b>short</b>, shorts pay longs. When most are <b>long</b>, longs pay shorts.',
@@ -309,6 +317,14 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, 2% das posições abertas da pern
  macro_proj:'Com projeções econômicas (dot plot). ',macro_src:'Fontes: federalreserve.gov (decisões do FED, 14h de Nova York) e FRED, do Fed de St. Louis (inflação, emprego, PCE, 8h30 de Nova York). O PIB não mostrou efeito e não aparece.',
  macro_none:'Calendário de divulgações indisponível agora.',in:'em',now:'agora',d:'d',h:'h',
  ev_FOMC:'Decisão do FED',ev_CPI:'Inflação dos EUA (CPI)',ev_Payrolls:'Emprego dos EUA (payroll)',ev_PCE:'Inflação PCE',
+ odds_fed:'Os mercados de previsão já precificam esta {ev}: <b>{lbl} {p}%</b> na Kalshi{pm}.',odds_pm:', {p}% na Polymarket',
+ odds_warn:'Precificado não quer dizer calmo: desde 2023, {n} de {N} decisões do FED tinham 90%+ de chance e mesmo assim moveram as moedas {x}× o normal na primeira hora. A taxa raramente é a surpresa; o comunicado, as projeções e a entrevista coletiva são.',
+ margin_h:'Manter um par protegido durante uma decisão do FED',
+ margin_note:'Fechar as duas pernas e reabrir depois custa cerca de {rt}% da posição a cada vez. Pôr mais margem não custa nada além do dinheiro parado. Com que frequência uma perna de um par de altcoin teria sido liquidada nas 24 horas após uma decisão do FED, sem pôr margem ({n} casos: {c} altcoins × {d} decisões do FED, 2022–2026):',
+ margin_tail:'Com alavancagem de 3× ou menos, a liquidação foi rara mesmo depois do FED; com 10×, atingiu cerca de um em cada três. Para reduzir a exposição, corte as duas pernas juntas: fechar só a venda (e manter o token de stake ou a compra) deixa todo o risco de preço. Dados históricos, não recomendação.',
+ c_lev:'Alavancagem',c_liqmove:'Movimento que liquida',c_fedliq:'Liquidado após o FED',c_usualliq:'Numa semana normal',c_expect:'O mercado espera',
+ x_cpi:'CPI {v}% no mês',x_jobs:'{v} mil vagas',x_u3:'desemprego {v}%',
+ odds_src:'Probabilidades: APIs públicas da Kalshi e da Polymarket (meio entre a melhor compra e a melhor venda), atualizadas a cada hora. O volume aparece: mercados pequenos são menos confiáveis. Estudos: research/exp_event_margin.py, research/exp_fed_surprise.py.',
  c_release:'Divulgação',c_when:'Quando',c_in:'Falta',c_btc1:'BTC 1ª hora vs normal',c_above:'Acima do normal',c_eth1:'ETH 1ª hora',
  what_h:'O que é uma diferença de funding?',
  e1_h:'Funding',e1:'Um contrato perpétuo nunca vence, então os traders pagam uns aos outros uma pequena taxa a cada hora (ou 4h, 8h) para manter o preço perto do preço real. Quando a maioria está <b>vendida</b>, os vendidos pagam os comprados. Quando a maioria está <b>comprada</b>, os comprados pagam os vendidos.',
@@ -355,6 +371,7 @@ const LOC=()=>L==='pt'?'pt-BR':'en-US';
 const SVG_TAGS=new Set(['svg','g','line','path','rect','circle','text']);
 function el(tag,attrs,parent,text){const e=SVG_TAGS.has(tag)?document.createElementNS('http://www.w3.org/2000/svg',tag):document.createElement(tag);
  for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;if(parent)parent.appendChild(e);return e}
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const num=(v,d=1)=>v==null?'—':(+v).toLocaleString(LOC(),{minimumFractionDigits:d,maximumFractionDigits:d});
 const apr=v=>v==null?{text:'—',cls:'muted'}:{text:(v>0?'+':'')+num(v,1)+'%',cls:v>0.05?'pos':v<-0.05?'neg':''};
 const usd=v=>v==null?'—':(L==='pt'?'US$ ':'$')+Math.round(+v).toLocaleString(LOC());
@@ -477,10 +494,28 @@ function render(){
    const n0=M.next[0],s0=M.stats[n0.event],soon=new Date(n0.time_utc)-Date.now()<48*3.6e6;if(soon)card.classList.add('soon');
    el('div',{class:'fed-when'},host,(soon?'⚠ ':'')+tr('ev_'+n0.event)+' · '+fmt(n0.time_utc)+' · '+tr('in')+' '+left(n0.time_utc));
    el('p',{class:'note'},host,(n0.projections?tr('macro_proj'):'')+tr('macro_note',{lbl:tr('ev_'+n0.event),x:num(s0.btc_x,1),s:Math.round(s0.btc_share*100),n:s0.n,e:num(s0.eth_x,1)})+' '+tr('macro_tail'));
+   // what prediction markets expect: matched to a release when the market closes within 3 days of it
+   const O=M.odds||{},near=(a,b,d)=>a&&b&&Math.abs(new Date(a)-new Date(b))<d*864e5,pc=p=>num(p*100,1),
+    olbl=x=>L==='pt'?String(x).replace(/Fed maintains rate|No change/i,'Mantém a taxa').replace(/^Hike/i,'Alta de').replace(/^Cut/i,'Corte de').replace(/(\d+) bps (increase|decrease)/i,(m,n,d)=>(d.toLowerCase()==='increase'?'Alta de ':'Corte de ')+n+'bps'):x;
+   const fedOdds=e=>e.event==='FOMC'&&O.fed&&near(O.fed.close_utc,e.time_utc,1)?O.fed:null;
+   const f0=fedOdds(n0);
+   if(f0&&f0.kalshi.length){const k=f0.kalshi[0],pm=(f0.polymarket||[])[0];
+    const p=el('p',{class:'note'},host);p.innerHTML=tr('odds_fed',{ev:tr('ev_FOMC'),lbl:esc(olbl(k.label)),p:pc(k.p),pm:pm?tr('odds_pm',{p:pc(pm.p)}):''})+' '+tr('odds_warn',{n:M.surprise.n_expected,N:M.surprise.n,x:num(M.surprise.expected_x_1h,1)})}
+   const expect=e=>{const f=fedOdds(e);if(f&&f.kalshi.length)return olbl(f.kalshi[0].label)+' '+pc(f.kalshi[0].p)+'%';
+    const D2=O.data||{},sg=v=>(v>0?'+':'')+num(v,v%1?2:0);
+    if(e.event==='CPI'&&D2.CPI&&near(D2.CPI.close_utc,e.time_utc,3))return tr('x_cpi',{v:sg(D2.CPI.median)});
+    if(e.event==='Payrolls'){const a=[];if(D2.Payrolls&&near(D2.Payrolls.close_utc,e.time_utc,3))a.push(tr('x_jobs',{v:sg(Math.round(D2.Payrolls.median))}));
+     if(D2.U3&&near(D2.U3.close_utc,e.time_utc,3))a.push(tr('x_u3',{v:num(D2.U3.median,1)}));if(a.length)return a.join(' · ')}
+    return '—'};
    const tb=el('div',{class:'tablewrap',id:'fed-t'},host);
    table('fed-t',M.next.slice(0,8).map(e=>({e,s:M.stats[e.event]})),[[tr('c_release'),r=>tr('ev_'+r.e.event)],[tr('c_when'),r=>fmt(r.e.time_utc)],[tr('c_in'),r=>left(r.e.time_utc)],
-    [tr('c_btc1'),r=>num(r.s.btc_x,1)+'×'],[tr('c_above'),r=>Math.round(r.s.btc_share*100)+'%'],[tr('c_eth1'),r=>num(r.s.eth_x,1)+'×']]);
-   el('p',{class:'note'},host,tr('macro_src'))}}
+    [tr('c_expect'),r=>expect(r.e)],[tr('c_btc1'),r=>num(r.s.btc_x,1)+'×'],[tr('c_above'),r=>Math.round(r.s.btc_share*100)+'%'],[tr('c_eth1'),r=>num(r.s.eth_x,1)+'×']]);
+   if(M.margin){const G=M.margin;el('h3',{style:'margin-top:14px'},host,tr('margin_h'));
+    el('p',{class:'note'},host,tr('margin_note',{rt:num(G.round_trip_pct,2),n:G.n.toLocaleString(LOC()),c:G.coins,d:G.decisions}));
+    el('div',{class:'tablewrap',id:'fed-m'},host);
+    table('fed-m',G.leverage,[[tr('c_lev'),r=>r.x+'×'],[tr('c_liqmove'),r=>num(r.move,1)+'%'],[tr('c_fedliq'),r=>num(r.fed,1)+'%'],[tr('c_usualliq'),r=>num(r.usual,1)+'%']]);
+    el('p',{class:'note'},host,tr('margin_tail'))}
+   el('p',{class:'note'},host,tr('macro_src')+' '+tr('odds_src'))}}
  document.getElementById('cgline').innerHTML=tr('cgline');
  {const C=D.cg||{},host=document.getElementById('cg');host.replaceChildren();
   const items=[[C.quotes,'cg1',{v:C.venues,m:C.phoenix_matched,p:C.phoenix_coins}],[C.hedged,'cg2',{d:C.spot_depth}],[C.lsts,'cg3',{}],

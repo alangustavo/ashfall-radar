@@ -69,6 +69,15 @@ EVENT_STATS = {
 }
 
 
+# research/exp_event_margin.py: 39 Fed decisions 2022-2026, 27 alts on Binance perps (724 coin-decisions), candle
+# highs and lows. Share of coin-decisions whose largest move either way in the 24h after the statement reached
+# the liquidation distance (1/leverage - 0.5% maintenance) with no margin added, vs the same hour in quiet weeks.
+MARGIN = dict(decisions=39, coins=27, n=724, alt_24h_median=7.4, alt_24h_p90=16.2,
+              alt_24h_max=76.1, round_trip_pct=0.35,
+              leverage=[dict(x=2, move=49.5, fed=0.3, usual=0.1), dict(x=3, move=32.8, fed=0.7, usual=0.3),
+                        dict(x=5, move=19.5, fed=5.2, usual=2.0), dict(x=10, move=9.5, fed=32.7, usual=16.0)])
+
+
 def schedule(data_dir, days=45):
     """Next releases that move crypto: Fed decisions (federalreserve.gov) + CPI, jobs, PCE (FRED, cached daily)."""
     now = datetime.now(timezone.utc)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, dex, dexscan, macro, paper, turbulence
+from . import analysis, dex, dexscan, macro, odds, paper, turbulence
 from .config import DATA
 
 
@@ -88,7 +88,8 @@ def build(data_dir=None, out_dir='site'):
                    max_payback=analysis.OPP_MAX_PAYBACK_DAYS, min_oi=analysis.OPP_MIN_OI_USD),
     )
     payload['global_now'].pop('hour', None)
-    payload['macro'] = dict(next=macro.schedule(data_dir), stats=macro.EVENT_STATS)
+    payload['macro'] = dict(next=macro.schedule(data_dir), stats=macro.EVENT_STATS, margin=macro.MARGIN,
+                            odds=odds.expectations(data_dir), surprise=odds.VALIDATED)
     sf = data_dir / 'stake_short.json'
     payload['stake'] = json.loads(sf.read_text(encoding='utf-8')) if sf.exists() else []
     cf = data_dir / 'cg_stats.json'

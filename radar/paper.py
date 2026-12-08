@@ -5,8 +5,10 @@ Entry   when the radar flags an opportunity (gap held 6+ h, repays the $1k round
 Costs   the measured round trip (Phoenix book walk + taker fees + hedge spread), half on entry, half on exit.
 Funding accrues every hour at the CURRENT rates of Phoenix and of the entry hedge venue.
 Prices  both legs are marked to market (Phoenix price vs hedge venue price): if they drift apart, it shows.
+Size    only where $1,000 a side fits (analysis.capacity: 5% of the smaller leg's open interest, and a cost
+        that still repays within 5 days at that size); a pair that no longer fits is closed.
 Exit    when the pair earns less than EXIT_CARRY_APR for EXIT_HOURS hours in a row, when the hedge venue is
-        gone, or after MAX_DAYS.
+        gone, when $1,000 a side no longer fits, or after MAX_DAYS.
 Fed     around each Fed decision the book stays open, and a shadow policy is scored next to it: close every pair
         in the last snapshot before the statement and reopen FED_WINDOW_H hours later. Holding books the funding
         and price change of that window; the shadow pays a full round trip instead (exit + re-entry) and skips them.
@@ -16,6 +18,7 @@ import logging
 import math
 from datetime import datetime, timezone
 
+from . import analysis
 from .config import DATA, HOURS_PER_YEAR
 
 log = logging.getLogger('radar')
@@ -63,6 +66,12 @@ def step(rows, quotes, summary, data_dir=None):
         return book                                    # this hour was already booked (re-run)
     book['started'] = book['started'] or hour
     by_sym = {r['symbol']: r for r in rows}
+    lf = data_dir / 'cost_ladder.json'
+    ladder = json.loads(lf.read_text(encoding='utf-8')) if lf.exists() else {}
+    fits = {}                                          # symbol -> capacity per side (USD), None when unknown
+    if summary is not None and len(summary):
+        for o in summary.to_dict('records'):
+            fits[o['symbol']] = analysis.capacity(o, ladder)[0] if ladder else None
 
     # 1) accrue and mark open positions, decide exits
     for sym, p in list(book['open'].items()):
@@ -81,7 +90,10 @@ def step(rows, quotes, summary, data_dir=None):
         p['price_pnl'] = _mark(p, r['phoenix_price'], q.get('last'))
         p['weak'] = p.get('weak', 0) + 1 if carry < EXIT_CARRY_APR else 0
         p['exit_cost'] = NOTIONAL * (r.get('cost_1k_pct') or p['cost_pct']) / 100 / 2
-        if p['weak'] >= EXIT_HOURS:
+        cap = fits.get(sym)
+        if cap is not None and cap < NOTIONAL:
+            _close(book, sym, hour, f'fits only ${cap:,.0f} a side, less than ${NOTIONAL:,.0f}')
+        elif p['weak'] >= EXIT_HOURS:
             _close(book, sym, hour, f'carry below {EXIT_CARRY_APR:.0f}%/yr for {EXIT_HOURS}h')
         elif p['hours'] >= MAX_DAYS * 24:
             _close(book, sym, hour, f'{MAX_DAYS} days')
@@ -96,6 +108,8 @@ def step(rows, quotes, summary, data_dir=None):
                 continue
             if not _num(o.cost_1k) or not _num(o.carry_avg24):
                 continue
+            if fits.get(o.symbol) is None or fits[o.symbol] < NOTIONAL:
+                continue                               # $1,000 a side does not fit this market (or unknown)
             r = by_sym.get(o.symbol)
             q = _quote(quotes, r and r.get('coingecko_id'), o.hedge_venue) if r else None
             if q is None:

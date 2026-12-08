@@ -55,6 +55,8 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
 - **Paper carry book** (simulated, no orders, no keys): every opportunity opens $1,000 on each leg, pays the
   measured round-trip cost, collects funding hourly at the live rates of Phoenix and the hedge venue chosen at
   entry, marks both legs to market, and exits when the pair earns under 10%/yr for 3 hours (or after 21 days).
+  It only trades pairs where $1,000 a side fits (see "How much fits" below) and closes a pair when it no
+  longer does.
   It answers the open question: do the gaps last long enough to pay? Around every Fed decision it also scores
   a shadow policy next to the real one: hold through the statement, or close every pair just before it and
   reopen 4 hours later (paying the round trip again).

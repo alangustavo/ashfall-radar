@@ -16,7 +16,7 @@ import statistics
 import time
 from datetime import datetime, timezone
 
-from . import analysis, coingecko, hedge, paper, site, turbulence, venues
+from . import analysis, coingecko, hedge, paper, site, staking, turbulence, venues
 from .config import DATA
 
 log = logging.getLogger('radar')
@@ -153,6 +153,13 @@ if __name__ == '__main__':
         print(f"paper book: {len(book['open'])} open, {len(book['closed'])} closed")
     except Exception:                                # noqa: BLE001 -- the simulation never blocks the data
         log.exception('paper book failed')
+    try:
+        import json
+        ss = staking.stake_short(DATA, rows, quotes)
+        (DATA / 'stake_short.json').write_text(json.dumps(ss), encoding='utf-8')
+        print('stake+short:', [(r['label'], r['short_venue'], round(r['total_apr'], 1)) for r in ss])
+    except Exception:                                # noqa: BLE001
+        log.exception('stake+short failed')
     try:
         site.publish()
     except Exception:                                # noqa: BLE001 -- the dashboard never blocks the data

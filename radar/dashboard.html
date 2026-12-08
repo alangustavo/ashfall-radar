@@ -17,7 +17,9 @@ h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}h3{font-size:1
 .lang button[aria-pressed="true"]{background:var(--series-1);color:#fff}
 .hero{background:var(--surface-1);border-radius:10px;padding:16px 18px;margin-bottom:16px;box-shadow:inset 4px 0 0 var(--series-1)}
 .hero .k{color:var(--text-secondary);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
-.hero p{margin:4px 0 0;font-size:17px}.hero .warn{color:var(--text-secondary);font-size:14px;margin-top:6px}
+.hero p{margin:4px 0 0;font-size:17px}
+ol.steps{margin:8px 0 4px 20px;padding:0;font-size:14px}ol.steps li{margin:6px 0}
+.hero a{font-size:14px}.hero .warn{color:var(--text-secondary);font-size:14px;margin-top:6px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
 .tile,.card{background:var(--surface-1);border-radius:10px;padding:14px 16px}
 .tile .k{color:var(--text-secondary);font-size:13px}.tile .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
@@ -65,10 +67,15 @@ a{color:var(--series-1)}
 
 <div class="card"><h2 data-i18n="pairs_h"></h2><p class="note" id="pairs-note"></p>
 <div class="tablewrap" id="pairs"></div>
+<details id="howto-pair"><summary data-i18n="howto_pair_s"></summary><div id="howto-pair-body"></div></details>
 <details><summary data-i18n="details"></summary>
 <p class="note" data-i18n="details_note" style="margin-top:8px"></p><div class="tablewrap" id="pairs-full"></div>
 <h3 style="margin-top:14px" data-i18n="hedge_h"></h3><p class="note" data-i18n="hedge_note"></p><div class="tablewrap" id="hedge"></div>
 </details></div>
+
+<div class="card"><h2 data-i18n="stake_h"></h2><p class="note" data-i18n="stake_note"></p>
+<div class="tablewrap" id="stake"></div>
+<details><summary data-i18n="howto_stake_s"></summary><div id="howto-stake-body"></div></details></div>
 
 <div class="card"><h2 data-i18n="paper_h"></h2>
 <p class="note" id="paper-note"></p><div class="tiles" id="paper-tiles"></div>
@@ -90,7 +97,31 @@ a{color:var(--series-1)}
 <script>
 const D=__DATA__;
 const T={
-en:{sub:'Every Phoenix perp on Solana compared with Binance, Bybit, OKX and five more venues every hour: the funding gap, how long it has lasted, what it costs to enter on the real Phoenix order book, and how many days until it pays back. Read-only: nothing here trades.',
+en:{ howto_pair_s:'How to do this trade, step by step',howto_stake_s:'How to do stake + short, step by step',
+ hero_how:'How to do it ↓',
+ how_pair:['You need: a Solana wallet (Phantom or Solflare) with USDC for Phoenix, and an account on {venue} (identity check required) with USDC.',
+  'Split your money in two: with <b>$100</b>, put <b>$50</b> as collateral on Phoenix and <b>$50</b> on {venue}. Moving USDC to {venue} usually costs about $1.',
+  'At the same time, <b>{a}</b> on Phoenix and <b>{b}</b> on {venue}, the same number of coins on both sides (<b>$100</b> each, 2× leverage). Price moves now cancel out.',
+  'Collect: funding is paid every hour on Phoenix and every {iv} on {venue}. At today\'s rate the pair earns about <b>${d100} a day per $100</b> (${d1000} per $1,000).',
+  'Check the Radar once a day. Leave when <i>Pair earns now</i> stays under 10% a year for a few hours, or the row disappears. Close <b>both</b> sides at the same time.',
+  'Watch the collateral: if {sym} moves 30%+, one side gains and the other loses. Move money from the winner to the loser before the loser is liquidated, especially before a Fed or CPI release (top of this page).',
+  'Costs to cover: about {cost}% to open and close plus the transfer fee. At today\'s rate that is repaid in about {pb100} days with $100 and {pb1000} days with $1,000. If the gap vanishes sooner, you lose the costs.'],
+ howto_none:'No pair to describe right now.',
+ stake_h:'Stake + short: staking yield without the price risk',
+ stake_note:'Hold a liquid staking token (it earns staking) and short the same amount of the base coin on a perp (it earns funding when funding is positive). Price moves cancel out. Staking yield is measured from Coingecko prices: the token\'s value in SOL or ETH grows at the staking rate.',
+ c_token:'Token',tip_token:'Liquid staking token: you get it by staking, it grows in value against the base coin.',c_stk:'Staking',tip_stk:'Staking yield, % a year, from the last 60 days of Coingecko prices.',
+ c_shorton:'Short on',tip_shorton:'Venue where shorting the base coin pays the most funding now (Coingecko for most venues, exact for Phoenix, Binance, Hyperliquid).',
+ c_fnow:'Funding now',tip_fnow:'Funding a short receives (+) or pays (−) on that venue, % a year, right now.',c_total:'Total a year',tip_total:'Staking + funding, on the staked amount.',
+ c_cap:'On all capital',tip_cap:'The same, counting the collateral parked on the short venue (40% of the short).',c_d100:'Per $100 a day',c_d1000:'Per $1,000 a day',
+ c_pb100:'Pays back ($100)',tip_pb100:'Days to repay the swap, trading fees and the ~$1 transfer fee with $100.',
+ how_stake:['Swap SOL or USDC for <b>{tok}</b> on Jupiter (or stake directly with the protocol). With <b>$100</b>: $100 in {tok}.',
+  'Put collateral on <b>{venue}</b>: about 40% of the amount (<b>$40</b> USDC for $100).',
+  'Open a <b>short of {base}</b> on {venue} for the same amount (<b>$100</b>). Price moves now cancel out: if {base} rises, {tok} gains and the short loses the same.',
+  'Collect: {tok} grows by itself (~{stk}% a year) and the short receives funding while it is positive (now {f}% a year). Together about <b>${d100} a day per $100</b>.',
+  'Check the Radar once a day. If funding on {venue} turns negative and stays below −{stk}% a year, the short costs more than staking pays: move the short to the venue on top of the table, or close both sides.',
+  'Watch the collateral: if {base} rises 50%+, the short can be liquidated. Add USDC (or sell a little {tok}) in time, above all before Fed and CPI releases.'],
+ stake_none:'Staking data unavailable right now.',
+ sub:'Every Phoenix perp on Solana compared with Binance, Bybit, OKX and five more venues every hour: the funding gap, how long it has lasted, what it costs to enter on the real Phoenix order book, and how many days until it pays back. Read-only: nothing here trades.',
  hero_k:'Best pair right now',
  hero:'Buy <b>{sym}</b> on Phoenix and sell it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
  hero_s:'Sell <b>{sym}</b> on Phoenix and buy it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
@@ -143,7 +174,31 @@ en:{sub:'Every Phoenix perp on Solana compared with Binance, Bybit, OKX and five
   'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
   'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
  foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
-pt:{sub:'Todos os perpétuos da Phoenix (Solana) comparados a cada hora com Binance, Bybit, OKX e mais cinco corretoras: a diferença de funding, há quanto tempo ela dura, quanto custa entrar no livro de ofertas real da Phoenix e em quantos dias o custo se paga. Só leitura: nada aqui opera.',
+pt:{ howto_pair_s:'Como fazer esta operação, passo a passo',howto_stake_s:'Como fazer staking + venda, passo a passo',
+ hero_how:'Como fazer ↓',
+ how_pair:['Você precisa de: uma carteira Solana (Phantom ou Solflare) com USDC para a Phoenix, e uma conta na {venue} (exige verificação de identidade) com USDC.',
+  'Divida o dinheiro em dois: com <b>US$ 100</b>, coloque <b>US$ 50</b> de garantia na Phoenix e <b>US$ 50</b> na {venue}. Mandar USDC para a {venue} costuma custar cerca de US$ 1.',
+  'Ao mesmo tempo, <b>{a}</b> na Phoenix e <b>{b}</b> na {venue}, a mesma quantidade de moedas nos dois lados (<b>US$ 100</b> cada, alavancagem de 2×). A variação de preço agora se anula.',
+  'Receba: o funding cai a cada hora na Phoenix e a cada {iv} na {venue}. Na taxa de hoje o par rende cerca de <b>US$ {d100} por dia para cada US$ 100</b> (US$ {d1000} para US$ 1.000).',
+  'Olhe o Radar uma vez por dia. Saia quando <i>Par rende agora</i> ficar abaixo de 10% ao ano por algumas horas, ou a linha sumir. Feche os <b>dois</b> lados ao mesmo tempo.',
+  'Cuide da garantia: se o {sym} mexer 30%+, um lado ganha e o outro perde. Passe dinheiro do que ganhou para o que perdeu antes da liquidação, principalmente antes de FED ou inflação (topo da página).',
+  'Custos a cobrir: cerca de {cost}% para abrir e fechar, mais a taxa de transferência. Na taxa de hoje isso se paga em cerca de {pb100} dias com US$ 100 e {pb1000} dias com US$ 1.000. Se a diferença sumir antes, você perde os custos.'],
+ howto_none:'Nenhum par para descrever agora.',
+ stake_h:'Staking + venda: o rendimento do staking sem o risco do preço',
+ stake_note:'Segure um token de staking líquido (rende staking) e venda o mesmo valor da moeda num perpétuo (rende funding quando o funding está positivo). A variação de preço se anula. O rendimento do staking é medido pelos preços da CoinGecko: o valor do token em SOL ou ETH cresce na taxa do staking.',
+ c_token:'Token',tip_token:'Token de staking líquido: você recebe ao fazer staking, e ele se valoriza contra a moeda base.',c_stk:'Staking',tip_stk:'Rendimento do staking, % ao ano, pelos últimos 60 dias de preços da CoinGecko.',
+ c_shorton:'Vender em',tip_shorton:'Corretora onde vender a moeda base paga mais funding agora (CoinGecko para a maioria; exato para Phoenix, Binance e Hyperliquid).',
+ c_fnow:'Funding agora',tip_fnow:'Funding que a venda recebe (+) ou paga (−) nessa corretora, % ao ano, agora.',c_total:'Total ao ano',tip_total:'Staking + funding, sobre o valor em staking.',
+ c_cap:'Sobre todo o capital',tip_cap:'O mesmo, contando a garantia parada na corretora da venda (40% da venda).',c_d100:'Por US$ 100 ao dia',c_d1000:'Por US$ 1.000 ao dia',
+ c_pb100:'Paga o custo (US$ 100)',tip_pb100:'Dias para pagar a troca, as taxas e a transferência de ~US$ 1 com US$ 100.',
+ how_stake:['Troque SOL ou USDC por <b>{tok}</b> na Jupiter (ou faça staking direto no protocolo). Com <b>US$ 100</b>: US$ 100 em {tok}.',
+  'Coloque garantia na <b>{venue}</b>: cerca de 40% do valor (<b>US$ 40</b> em USDC para US$ 100).',
+  'Abra uma <b>venda de {base}</b> na {venue} do mesmo valor (<b>US$ 100</b>). A variação de preço agora se anula: se o {base} subir, o {tok} ganha e a venda perde o mesmo.',
+  'Receba: o {tok} cresce sozinho (~{stk}% ao ano) e a venda recebe funding enquanto ele estiver positivo (agora {f}% ao ano). Juntos, cerca de <b>US$ {d100} por dia para cada US$ 100</b>.',
+  'Olhe o Radar uma vez por dia. Se o funding na {venue} ficar negativo abaixo de −{stk}% ao ano, a venda custa mais do que o staking paga: leve a venda para a corretora do topo da tabela, ou feche os dois lados.',
+  'Cuide da garantia: se o {base} subir 50%+, a venda pode ser liquidada. Coloque mais USDC (ou venda um pouco de {tok}) a tempo, sobretudo antes de FED e inflação.'],
+ stake_none:'Dados de staking indisponíveis agora.',
+ sub:'Todos os perpétuos da Phoenix (Solana) comparados a cada hora com Binance, Bybit, OKX e mais cinco corretoras: a diferença de funding, há quanto tempo ela dura, quanto custa entrar no livro de ofertas real da Phoenix e em quantos dias o custo se paga. Só leitura: nada aqui opera.',
  hero_k:'Melhor par agora',
  hero:'Comprar <b>{sym}</b> na Phoenix e vender na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
  hero_s:'Vender <b>{sym}</b> na Phoenix e comprar na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
@@ -271,6 +326,26 @@ function render(){
    table('fed-t',M.next.slice(0,8).map(e=>({e,s:M.stats[e.event]})),[[tr('c_release'),r=>tr('ev_'+r.e.event)],[tr('c_when'),r=>fmt(r.e.time_utc)],[tr('c_in'),r=>left(r.e.time_utc)],
     [tr('c_btc1'),r=>num(r.s.btc_x,1)+'×'],[tr('c_above'),r=>Math.round(r.s.btc_share*100)+'%'],[tr('c_eth1'),r=>num(r.s.eth_x,1)+'×']]);
    el('p',{class:'note'},host,tr('macro_src'))}}
+ // hero link + how-to for the best pair
+ if(best){const a=el('a',{href:'#howto-pair'},hw);a.textContent=' '+tr('hero_how');a.addEventListener('click',()=>{document.getElementById('howto-pair').open=true})}
+ {const host=document.getElementById('howto-pair-body');host.replaceChildren();
+  if(!best){el('p',{class:'empty'},host,tr('howto_none'))}else{
+   const lp=best.side==='Long Phoenix',fee=1,c=best.cost_1k||0,d1=perDay(best.carry_avg24);
+   const v={venue:best.hedge_venue,sym:best.symbol,iv:best.hedge_interval_h?num(best.hedge_interval_h,0)+' '+tr('h'):'8 '+tr('h'),
+    a:(L==='pt'?(lp?'compre ':'venda '):(lp?'buy ':'sell '))+best.symbol,b:(L==='pt'?(lp?'venda ':'compre '):(lp?'sell ':'buy '))+best.symbol,
+    d100:num(d1/10,2),d1000:num(d1,2),cost:num(c,2),pb100:num((100*c/100+fee)/(d1/10),1),pb1000:num((1000*c/100+fee)/d1,1)};
+   const ol=el('ol',{class:'steps'},host);for(const st of T[L].how_pair){const li=el('li',{},ol);li.innerHTML=st.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m)}
+   el('p',{class:'note'},host,tr('how_h')+': '+T[L].how[3].replace(/<[^>]+>/g,''))}}
+ // stake + short
+ {const S=D.stake||[];
+  table('stake',S,[[tr('c_token'),r=>r.label,tr('tip_token')],[tr('c_stk'),r=>({text:'+'+num(r.staking_apy,1)+'%',cls:'pos'}),tr('tip_stk')],
+   [tr('c_shorton'),r=>(L==='pt'?'vender ':'short ')+r.base+' · '+r.short_venue,tr('tip_shorton')],[tr('c_fnow'),r=>apr(r.funding_apr),tr('tip_fnow')],
+   [tr('c_total'),r=>apr(r.total_apr),tr('tip_total')],[tr('c_cap'),r=>apr(r.on_capital_apr),tr('tip_cap')],
+   [tr('c_d100'),r=>money(r.day_100)],[tr('c_d1000'),r=>money(r.day_1000)],
+   [tr('c_pb100'),r=>r.payback_days_100==null?'—':num(r.payback_days_100,1)+' '+tr('d'),tr('tip_pb100')]],tr('stake_none'));
+  const host=document.getElementById('howto-stake-body');host.replaceChildren();
+  if(S.length){const r=S[0],v={tok:r.label,venue:r.short_venue,base:r.base,stk:num(r.staking_apy,1),f:(r.funding_apr>0?'+':'')+num(r.funding_apr,1),d100:num(r.day_100,3)};
+   const ol=el('ol',{class:'steps'},host);for(const st of T[L].how_stake){const li=el('li',{},ol);li.innerHTML=st.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m)}}}
  // pairs
  document.getElementById('pairs-note').textContent=tr('pairs_note',{h:R.min_hours,d:R.max_payback});
  table('pairs',ranked.slice(0,12),[

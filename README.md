@@ -41,6 +41,14 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
   entry, marks both legs to market, and exits when the pair earns under 10%/yr for 3 hours (or after 21 days).
   It answers the open question: do the gaps last long enough to pay?
 
+- **Stake + short**: hold a Solana liquid staking token (JitoSOL, mSOL, JupSOL, BNSOL) or wstETH and short
+  the same amount of SOL / ETH where the funding paid to shorts is highest. Staking yield comes from Coingecko
+  prices alone (the slope of the token's value in SOL or ETH over 60 days); on 8 Dec 2026 that gave JitoSOL
+  4.89% vs 5.00% from Jito's API and mSOL 5.42% vs 5.21% from Marinade's. With the short on Phoenix the whole
+  trade stays on Solana.
+- **How to do it**: each trade has a step-by-step guide with today's numbers, for $100 and for $1,000
+  (fixed transfer fees matter at $100).
+
 After each snapshot it rebuilds a static dashboard and pushes it to the `gh-pages` branch.
 
 ## How Coingecko API is used

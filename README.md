@@ -28,7 +28,7 @@ Long on one venue and short the same amount on another, price moves cancel out a
 Nebraska and kept every animal in its layers. Crypto has the same two dangers: shocks from far away (since 2022
 a Fed decision moves bitcoin 2–3× its usual, see the research below) and crowds on one side of a small market.
 The Radar watches the volcano and the crowd, so you can be paid by the crowd instead of standing in it.
-[Ashfall](https://github.com/alangustavo/ashfall), our paper trader, keeps every hour as a layer you can dig into.
+[Ashfall](https://ashfall.jornadio.com) ([repo](https://github.com/alangustavo/ashfall)), our paper trader, keeps every hour as a layer you can dig into.
 
 ## The problem
 
@@ -78,7 +78,9 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
 - **How to do it**: each trade has a step-by-step guide with today's numbers, for $100 and for $1,000
   (fixed transfer fees matter at $100).
 
-After each snapshot it rebuilds a static dashboard and pushes it to the `gh-pages` branch.
+After each snapshot it rebuilds a static dashboard and pushes it to the `gh-pages` branch, served at
+**https://radar.jornadio.com** (`RADAR_PAGES_CNAME`). The old `alangustavo.github.io/ashfall-radar` address redirects
+there. A custom domain matters here: MetaMask flags every `*.github.io` site, so wallet users would see a warning.
 
 ## How Coingecko API is used
 

@@ -49,7 +49,7 @@ th[data-tip]{cursor:help;text-decoration:underline dotted;text-underline-offset:
 .b-opp{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
 .b-sol{background:color-mix(in srgb,var(--series-1) 15%,transparent);color:var(--series-1)}
 .chk{font-size:13px;display:inline-flex;gap:6px;align-items:center;margin:0 0 8px;cursor:pointer}
-.go{display:inline-block;border:1px solid var(--series-1);color:var(--series-1);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;text-decoration:none;margin-right:6px;white-space:nowrap}
+.go{display:inline-block;background:none;cursor:pointer;border:1px solid var(--series-1);color:var(--series-1);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;text-decoration:none;margin-right:6px;white-space:nowrap}
 .go:hover{background:color-mix(in srgb,var(--series-1) 12%,transparent)}
 .wallet{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--surface-1);border-radius:8px;padding:10px 12px;margin:0 0 10px;font-size:14px}
 .wallet button,.wallet a.wb{margin-right:6px;text-decoration:none;display:inline-block;background:var(--series-1);color:#fff;border:0;border-radius:6px;padding:6px 12px;font-weight:600;cursor:pointer}
@@ -102,11 +102,15 @@ a{color:var(--series-1)}
 
 <div class="card"><h2 data-i18n="stake_h"></h2><p class="note" data-i18n="stake_note"></p>
 <div class="tablewrap" id="stake"></div><p class="attr" id="attr-stake"></p>
+<h3 style="margin-top:14px" data-i18n="swap_h"></h3><p class="note" data-i18n="swap_note"></p>
+<div class="wallet" id="swap-box"><label><span data-i18n="swap_amt"></span> <input id="swap-amt" type="number" min="1" step="1" value="100" style="width:90px"></label><span id="swap-btns"></span></div>
+<div id="swap-out" class="note" aria-live="polite"></div>
 <details><summary data-i18n="howto_stake_s"></summary><div id="howto-stake-body"></div></details></div>
 
 <div class="card"><h2 data-i18n="paper_h"></h2>
 <p class="note" id="paper-note"></p><div class="tiles" id="paper-tiles"></div>
-<div id="paper-eq"></div><h3 style="margin-top:12px" data-i18n="open_h"></h3><div class="tablewrap" id="paper-open"></div>
+<div id="paper-eq"></div>
+<div id="paper-fed" class="note"></div><h3 style="margin-top:12px" data-i18n="open_h"></h3><div class="tablewrap" id="paper-open"></div>
 <h3 style="margin-top:12px" data-i18n="closed_h"></h3><div class="tablewrap" id="paper-closed"></div></div>
 
 <div class="card"><h2 data-i18n="hist_h"></h2><p class="note" data-i18n="hist_note"></p><div class="multiples" id="hist"></div></div>
@@ -169,6 +173,14 @@ en:{ w_cap:'Sized at most {cap} per side, 2% of the smaller open interest, so th
   'Watch the collateral: if {sym} moves 30%+, one side gains and the other loses. Move money from the winner to the loser before the loser is liquidated, especially before a Fed or CPI release (top of this page).',
   'Costs to cover: about {cost}% to open and close plus the transfer fee. At today\'s rate that is repaid in about {pb100} days with $100 and {pb1000} days with $1,000. If the gap vanishes sooner, you lose the costs.'],
  howto_none:'No pair to describe right now.',
+ swap_h:'Buy the staking leg from your wallet (manual)',
+ swap_note:'Manual for now: the Radar builds the swap on Jupiter, simulates it on Solana, and only then asks your wallet. You review and sign; the Radar holds no keys and sends nothing on its own. The short leg is yours to open on the venue. Jupiter runs on mainnet only (there is no testnet), so the safety check is the simulation.',
+ swap_amt:'USDC to swap',swap_btn:'Quote {tok}',swap_need:'Connect a Solana wallet first (card “No account needed” above).',
+ swap_quote:'You get ≈ <b>{out} {tok}</b> for {amt} USDC (at least {min} with 0.5% slippage) · route {route}.',
+ swap_sim_ok:'Simulated on Solana: it would succeed ({cu} compute units).',
+ swap_sim_bad:'Simulated on Solana: it would fail ({err}). Usually not enough USDC, or no SOL for the fee. Nothing was sent.',
+ swap_sign:'Review and sign in {w}',swap_sent:'Sent by your wallet. Transaction: ',swap_err:'Stopped: {e}',swap_wait:'Asking Jupiter and simulating…',
+ swap_no_sign:'This wallet does not offer Solana transaction signing to web pages.',
  stake_h:'Stake + short: staking yield without the price risk',
  stake_note:'Hold a liquid staking token (it earns staking) and short the same amount of the base coin on a perp (it earns funding when funding is positive). Price moves cancel out. Staking yield is measured from Coingecko prices: the token\'s value in SOL or ETH grows at the staking rate.',
  c_token:'Token',tip_token:'Liquid staking token: you get it by staking, it grows in value against the base coin.',c_stk:'Staking',tip_stk:'Staking yield, % a year, from the last 60 days of Coingecko prices.',
@@ -227,6 +239,9 @@ en:{ w_cap:'Sized at most {cap} per side, 2% of the smaller open interest, so th
  none_now:'None right now.',no_cand:'No candidates priced yet.',
  paper_h:'Paper carry book (simulated, no real money)',
  paper_note:'Every opportunity opens ${n} on each leg: Phoenix and the hedge venue Coingecko ranks best at that hour. It pays the measured round-trip cost (half in, half out), collects funding every hour at the live rates of both venues, marks both legs to market, and exits when the pair earns under {x}%/yr for {h} hours in a row (or after {d} days). ',
+ fed_score:'Around the Fed: the book holds through each decision and scores a shadow policy next to it (close every pair just before the statement, reopen {h}h later).',
+ fed_pending:'Watching the Fed decision of {t} UTC on {n} open pairs; the score appears {h}h after the statement.',
+ fed_row:'Fed {t}: holding made {hold} in the {h}h window; closing and reopening would have cost {flat}.',
  paper_since:'Running since {t} UTC.',paper_wait:'Starts with the first opportunity.',
  p_open:'Open positions',p_closed:'Closed trades',p_win:'Winners',p_real:'Realised P&L',p_unreal:'Open P&L',of:'of',
  open_h:'Open',closed_h:'Closed',no_open:'No open positions.',no_closed:'No closed trades yet.',
@@ -289,6 +304,14 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, 2% das posições abertas da pern
   'Cuide da garantia: se o {sym} mexer 30%+, um lado ganha e o outro perde. Passe dinheiro do que ganhou para o que perdeu antes da liquidação, principalmente antes de FED ou inflação (topo da página).',
   'Custos a cobrir: cerca de {cost}% para abrir e fechar, mais a taxa de transferência. Na taxa de hoje isso se paga em cerca de {pb100} dias com US$ 100 e {pb1000} dias com US$ 1.000. Se a diferença sumir antes, você perde os custos.'],
  howto_none:'Nenhum par para descrever agora.',
+ swap_h:'Comprar a perna de staking pela sua carteira (manual)',
+ swap_note:'Por enquanto é manual: o Radar monta a troca na Jupiter, simula na Solana e só então chama a sua carteira. Você confere e assina; o Radar não guarda chaves e não envia nada sozinho. A venda da outra perna você abre na corretora. A Jupiter só existe na mainnet (não há testnet), por isso a verificação de segurança é a simulação.',
+ swap_amt:'USDC para trocar',swap_btn:'Cotar {tok}',swap_need:'Conecte antes uma carteira Solana (cartão “Sem cadastro” acima).',
+ swap_quote:'Você recebe ≈ <b>{out} {tok}</b> por {amt} USDC (no mínimo {min}, com 0,5% de deslize) · rota {route}.',
+ swap_sim_ok:'Simulado na Solana: daria certo ({cu} unidades de computação).',
+ swap_sim_bad:'Simulado na Solana: daria errado ({err}). Em geral falta USDC, ou SOL para a taxa. Nada foi enviado.',
+ swap_sign:'Conferir e assinar na {w}',swap_sent:'Enviado pela sua carteira. Transação: ',swap_err:'Parou: {e}',swap_wait:'Consultando a Jupiter e simulando…',
+ swap_no_sign:'Esta carteira não oferece assinatura de transações Solana para páginas web.',
  stake_h:'Staking + venda: o rendimento do staking sem o risco do preço',
  stake_note:'Segure um token de staking líquido (rende staking) e venda o mesmo valor da moeda num perpétuo (rende funding quando o funding está positivo). A variação de preço se anula. O rendimento do staking é medido pelos preços da CoinGecko: o valor do token em SOL ou ETH cresce na taxa do staking.',
  c_token:'Token',tip_token:'Token de staking líquido: você recebe ao fazer staking, e ele se valoriza contra a moeda base.',c_stk:'Staking',tip_stk:'Rendimento do staking, % ao ano, pelos últimos 60 dias de preços da CoinGecko.',
@@ -347,6 +370,9 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, 2% das posições abertas da pern
  none_now:'Nenhuma agora.',no_cand:'Nenhum candidato com custo medido ainda.',
  paper_h:'Carteira simulada de carry (sem dinheiro de verdade)',
  paper_note:'Cada oportunidade abre US$ {n} em cada perna: Phoenix e a corretora de proteção que a CoinGecko aponta como melhor naquela hora. Paga o custo medido (metade na entrada, metade na saída), recebe o funding a cada hora com as taxas reais das duas corretoras, marca as duas pernas a mercado e sai quando o par rende menos de {x}%/ano por {h} horas seguidas (ou depois de {d} dias). ',
+ fed_score:'Em volta do FED: a carteira mantém os pares durante cada decisão e compara com uma política alternativa (fechar todos os pares pouco antes do comunicado e reabrir {h}h depois).',
+ fed_pending:'Acompanhando a decisão do FED de {t} UTC com {n} pares abertos; o placar sai {h}h depois do comunicado.',
+ fed_row:'FED {t}: manter rendeu {hold} na janela de {h}h; fechar e reabrir teria custado {flat}.',
  paper_since:'Rodando desde {t} UTC.',paper_wait:'Começa com a primeira oportunidade.',
  p_open:'Posições abertas',p_closed:'Operações fechadas',p_win:'Vencedoras',p_real:'Resultado realizado',p_unreal:'Resultado em aberto',of:'de',
  open_h:'Abertas',closed_h:'Fechadas',no_open:'Nenhuma posição aberta.',no_closed:'Nenhuma operação fechada ainda.',
@@ -461,8 +487,38 @@ const ARB_USDC='0xaf88d065e77c8cC2239327C5EDb3A432268e5831';
 async function arbUsdc(addr){const r=await fetch('https://arb1.arbitrum.io/rpc',{method:'POST',headers:{'Content-Type':'application/json'},
  body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_call',params:[{to:ARB_USDC,data:'0x70a08231'+addr.slice(2).toLowerCase().padStart(64,'0')},'latest']})});
  const j=await r.json();if(j.error)throw new Error(j.error.message);return Number(BigInt(j.result))/1e6}
+// Staking leg, manual: Jupiter builds the swap for the connected wallet, Solana simulates it (no signature needed),
+// and only a click on the sign button hands the transaction to the wallet. The Radar never signs and keeps nothing.
+const JUP='https://lite-api.jup.ag/swap/v1',USDC_MINT='EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function jupTx(mint,amt){
+ const q=await (await fetch(`${JUP}/quote?inputMint=${USDC_MINT}&outputMint=${mint}&amount=${Math.round(amt*1e6)}&slippageBps=50`)).json();
+ if(!q.outAmount)throw new Error(q.error||'no route');
+ const s=await (await fetch(JUP+'/swap',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({quoteResponse:q,userPublicKey:W.pk,dynamicComputeUnitLimit:true,dynamicSlippage:false})})).json();
+ if(!s.swapTransaction)throw new Error(s.error||'no transaction');return {q,tx:s.swapTransaction}}
+async function swapQuote(r){const out=document.getElementById('swap-out');out.replaceChildren();
+ if(!W||!W.pk||!W.sw){out.textContent=tr('swap_need');return}
+ const amt=Math.max(1,+document.getElementById('swap-amt').value||100);out.textContent=tr('swap_wait');
+ try{const {q,tx}=await jupTx(r.pools.mint,amt);
+  const sim=(await rpc('simulateTransaction',[tx,{encoding:'base64',sigVerify:false,replaceRecentBlockhash:true}])).value;
+  out.replaceChildren();const p=el('p',{},out);
+  p.innerHTML=tr('swap_quote',{out:num(q.outAmount/1e9,4),tok:esc(r.label),amt:num(amt,0),min:num(q.otherAmountThreshold/1e9,4),
+   route:esc((q.routePlan||[]).map(x=>x.swapInfo.label).join(' → '))});
+  if(sim.err){el('p',{},out,tr('swap_sim_bad',{err:JSON.stringify(sim.err).slice(0,80)}));return}
+  el('p',{},out,tr('swap_sim_ok',{cu:(sim.unitsConsumed||0).toLocaleString(LOC())}));
+  const f=W.sw.features;if(!f['solana:signAndSendTransaction']&&!f['solana:signTransaction']){el('p',{},out,tr('swap_no_sign'));return}
+  el('button',{class:'go',type:'button'},out,tr('swap_sign',{w:W.name})).addEventListener('click',()=>swapSign(r,amt))
+ }catch(e){out.textContent=tr('swap_err',{e:String(e.message||e)})}}
+async function swapSign(r,amt){const out=document.getElementById('swap-out');
+ try{const {tx}=await jupTx(r.pools.mint,amt);const bytes=b64d(tx),f=W.sw.features;let sig;    // fresh blockhash
+  if(f['solana:signAndSendTransaction']){const [res]=await f['solana:signAndSendTransaction'].signAndSendTransaction({account:W.acc,transaction:bytes,chain:'solana:mainnet'});sig=b58e(res.signature)}
+  else{const [res]=await f['solana:signTransaction'].signTransaction({account:W.acc,transaction:bytes,chain:'solana:mainnet'});
+   let bin='';for(const x of res.signedTransaction)bin+=String.fromCharCode(x);sig=await rpc('sendTransaction',[btoa(bin),{encoding:'base64'}])}
+  const p=el('p',{},out,tr('swap_sent'));el('a',{href:'https://solscan.io/tx/'+sig,target:'_blank',rel:'noopener'},p,sig.slice(0,16)+'…')
+ }catch(e){el('p',{},out,tr('swap_err',{e:String(e.message||e)}))}}
 async function connectWallet(name){W={name,pk:null,evm:null,usdc:null,sol:null,usdc_arb:null};const sw=SOLW[name],ev=EVMW[name];
- if(sw){const r=await sw.features['standard:connect'].connect();const acc=((r&&r.accounts)||sw.accounts).find(a=>(a.chains||sw.chains).some(c=>c.startsWith('solana:')));if(acc)W.pk=acc.address}
+ if(sw){const r=await sw.features['standard:connect'].connect();const acc=((r&&r.accounts)||sw.accounts).find(a=>(a.chains||sw.chains).some(c=>c.startsWith('solana:')));if(acc){W.pk=acc.address;W.acc=acc;W.sw=sw}}
  if(ev&&(name==='MetaMask'||!sw)){try{const a=await ev.request({method:'eth_requestAccounts'});if(a&&a[0])W.evm=a[0]}catch(e){if(!W.pk)throw e}}
  if(!W.pk&&!W.evm){W=null;render();return}
  render();
@@ -575,6 +631,8 @@ function render(){
    [tr('c_swap'),r=>{const t=r.pools&&r.pools.top&&r.pools.top[0];return t?t.dex.replace(/-/g,' ')+' · '+usd(t.liq_usd):'—'},tr('tip_swap')],
    [tr('c_d100'),r=>money(r.day_100)],[tr('c_d1000'),r=>money(r.day_1000)],
    [tr('c_pb100'),r=>r.payback_days_100==null?'—':num(r.payback_days_100,1)+' '+tr('d'),tr('tip_pb100')]],tr('stake_none'));
+  {const b=document.getElementById('swap-btns');b.replaceChildren();
+  for(const r of S.filter(r=>r.pools&&r.pools.mint&&r.base==='SOL'))el('button',{class:'go',type:'button'},b,tr('swap_btn',{tok:r.label})).addEventListener('click',()=>swapQuote(r))}
   const host=document.getElementById('howto-stake-body');host.replaceChildren();
   if(S.length){const r=S[0],v={tok:r.label,venue:r.short_venue,base:r.base,stk:num(r.staking_apy,1),f:(r.funding_apr>0?'+':'')+num(r.funding_apr,1),d100:num(r.day_100,3)};
    const ol=el('ol',{class:'steps'},host);for(const st of T[L].how_stake){const li=el('li',{},ol);li.innerHTML=st.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m)}}}
@@ -607,6 +665,10 @@ function render(){
   unreal=P.open.reduce((a,p)=>a+p.funding+p.price_pnl-p.entry_cost-p.exit_cost,0),wins=P.closed.filter(c=>c.pnl>0).length;
   for(const [k,v] of [['p_open',P.open.length],['p_closed',P.closed.length],['p_win',P.closed.length?wins+' '+tr('of')+' '+P.closed.length:'—'],['p_real',money(real).text],['p_unreal',money(unreal).text]]){
    const d=el('div',{class:'tile'},pt);el('div',{class:'k'},d,tr(k));el('div',{class:'v'},d,String(v))}}
+ {const pf=document.getElementById('paper-fed');pf.replaceChildren();const fm=t=>t.slice(0,16).replace('T',' ');
+  if(P.fed.length||P.fed_pending.length){el('p',{},pf,tr('fed_score',{h:P.fed_window_h}));
+   for(const t of P.fed_pending)el('p',{},pf,tr('fed_pending',{t:fm(t),n:P.open.length,h:P.fed_window_h}));
+   for(const e of P.fed.slice().reverse())el('p',{},pf,tr('fed_row',{t:fm(e.time_utc),h:P.fed_window_h,hold:money(e.hold).text,flat:money(e.close_reopen).text}))}}
  const eq=document.getElementById('paper-eq');eq.replaceChildren();
  if(P.equity.length>1)lineChart(eq,P.equity,{label:'P&L',pre:L==='pt'?'US$ ':'$',zero:true,w:1040,h:200,dec:2});
  const side=r=>r.long_phoenix?tr('long'):tr('short');

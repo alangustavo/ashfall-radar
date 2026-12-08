@@ -7,6 +7,9 @@ Funding accrues every hour at the CURRENT rates of Phoenix and of the entry hedg
 Prices  both legs are marked to market (Phoenix price vs hedge venue price): if they drift apart, it shows.
 Exit    when the pair earns less than EXIT_CARRY_APR for EXIT_HOURS hours in a row, when the hedge venue is
         gone, or after MAX_DAYS.
+Fed     around each Fed decision the book stays open, and a shadow policy is scored next to it: close every pair
+        in the last snapshot before the statement and reopen FED_WINDOW_H hours later. Holding books the funding
+        and price change of that window; the shadow pays a full round trip instead (exit + re-entry) and skips them.
 """
 import json
 import logging
@@ -22,6 +25,7 @@ EXIT_CARRY_APR = 10.0
 EXIT_HOURS = 3
 MAX_DAYS = 21
 STATE = 'paper_book.json'
+FED_WINDOW_H = 4               # hours after the statement before the shadow policy reopens
 COOLDOWN_H = 24                # a closed market cannot reopen for this long (no churning the costs)
 
 
@@ -105,11 +109,43 @@ def step(rows, quotes, summary, data_dir=None):
                 funding=0.0, price_pnl=0.0, carry_entry=float(o.carry_avg24), carry_now=float(o.carry_avg24))
             log.info(f'paper: open {o.symbol} {o.side} hedge {o.hedge_venue} carry {o.carry_avg24:.1f}%/yr')
 
+    _fed_watch(book, hour, data_dir)
     realised = sum(c['pnl'] for c in book['closed'])
     unreal = sum(p['funding'] + p['price_pnl'] - p['entry_cost'] - p['exit_cost'] for p in book['open'].values())
     book['equity'].append([hour, round(realised, 2), round(unreal, 2), len(book['open'])])
     _save(data_dir, book)
     return book
+
+
+def _fed_watch(book, hour, data_dir):
+    """Hold vs close-and-reopen around each Fed decision, on the positions open at the last snapshot before it."""
+    f = data_dir / 'fomc_calendar.json'
+    if not f.exists():
+        return
+    t = datetime.fromisoformat(hour)
+    fed = book.setdefault('fed', [])
+    for m in json.loads(f.read_text(encoding='utf-8')):
+        d = datetime.fromisoformat(m['time_utc'])
+        rec = next((e for e in fed if e['time_utc'] == m['time_utc']), None)
+        # the snapshot labelled one hour before the statement's hour is taken at :30, i.e. 30 min before it
+        if 0 < (d - t).total_seconds() <= 3 * 3600 and book['open'] and (rec is None or rec['end'] is None):
+            if rec:                                  # a later snapshot, still before the statement: use it
+                fed.remove(rec)
+            fed.append(dict(time_utc=m['time_utc'], start=hour, end=None, positions={
+                s: dict(funding=p['funding'], price_pnl=p['price_pnl'], round_trip=NOTIONAL * p['cost_pct'] / 100)
+                for s, p in book['open'].items()}))
+        elif rec and rec['end'] is None and (t - d).total_seconds() >= FED_WINDOW_H * 3600:
+            hold = flat = 0.0
+            for s, a in rec['positions'].items():
+                p = book['open'].get(s) or next((c for c in book['closed'][::-1] if c['symbol'] == s), None)
+                if p is None:
+                    continue
+                a['hold'] = round((p['funding'] - a['funding']) + (p['price_pnl'] - a['price_pnl']), 2)
+                a['close_reopen'] = round(-a['round_trip'], 2)
+                hold += a['hold']
+                flat += a['close_reopen']
+            rec.update(end=hour, hold=round(hold, 2), close_reopen=round(flat, 2))
+            log.info(f"paper: Fed {m['time_utc'][:16]} hold {hold:+.2f} vs close-and-reopen {flat:+.2f}")
 
 
 def _num(x):

@@ -55,13 +55,24 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
 - **Paper carry book** (simulated, no orders, no keys): every opportunity opens $1,000 on each leg, pays the
   measured round-trip cost, collects funding hourly at the live rates of Phoenix and the hedge venue chosen at
   entry, marks both legs to market, and exits when the pair earns under 10%/yr for 3 hours (or after 21 days).
-  It answers the open question: do the gaps last long enough to pay?
+  It answers the open question: do the gaps last long enough to pay? Around every Fed decision it also scores
+  a shadow policy next to the real one: hold through the statement, or close every pair just before it and
+  reopen 4 hours later (paying the round trip again).
 
 - **Stake + short**: hold a Solana liquid staking token (JitoSOL, mSOL, JupSOL, BNSOL) or wstETH and short
   the same amount of SOL / ETH where the funding paid to shorts is highest. Staking yield comes from Coingecko
   prices alone (the slope of the token's value in SOL or ETH over 60 days); on 8 Dec 2026 that gave JitoSOL
   4.89% vs 5.00% from Jito's API and mSOL 5.42% vs 5.21% from Marinade's. With the short on Phoenix the whole
   trade stays on Solana.
+- **Buy the staking leg from your wallet (manual, you sign)**: pick an amount of USDC and a token; the dashboard
+  asks Jupiter for a route and the swap transaction for the connected wallet, **simulates it on Solana**
+  (`simulateTransaction`, no signature needed) and shows what you get and the minimum with 0.5% slippage. Only
+  if the simulation passes does a "Review and sign" button appear, which hands the transaction to the wallet
+  (Wallet Standard `solana:signAndSendTransaction`). The Radar holds no keys, sends nothing on its own and
+  never opens the short leg: execution is manual for now. Jupiter runs on mainnet only (there is no testnet),
+  so the safety check is the simulation; an empty wallet is stopped there and never sees a signing prompt.
+- **What the market expects from the Fed, CPI and jobs**: prediction-market odds from Kalshi and Polymarket
+  (public APIs), next to each release, and the margin a hedged pair needs to sit through it (see research below).
 - **No account needed: pairs across 9 DEXes.** Not only Phoenix: for every coin listed on two or more of
   Hyperliquid, Aster, Lighter, Pacifica, Extended, Paradex, dYdX, Orderly and Phoenix (each leg with $100k+ open
   interest), the radar goes long where funding is lowest and short where it is highest. Coingecko matches the
@@ -108,7 +119,10 @@ there. A custom domain matters here: MetaMask flags every `*.github.io` site, so
 
 - **Wallet**: users connect Phantom, MetaMask (Solana account) or any Wallet Standard wallet; the dashboard reads their SOL and USDC balances from a Solana RPC
   (`getBalance`, and `getAccountInfo` on the wallet's USDC associated token account, derived client-side) and sizes
-  the trade guide to what they hold. Read-only: no signature is requested.
+  the trade guide to what they hold.
+- **Transactions, signed by the user**: the staking leg (USDC → JitoSOL, mSOL, JupSOL or BNSOL) is built by
+  Jupiter for the connected wallet, simulated with `simulateTransaction` on a public Solana RPC, and only then
+  offered to the wallet to sign and send. The token mints come from Coingecko (`/coins/{id}` platforms).
 
 - Two of the DEXes in the onchain-only scanner are Solana perp venues (Phoenix and Pacifica); pairs with both
   legs on them are flagged "100% Solana".
@@ -231,6 +245,36 @@ Each event is compared with the same weekday and hour in the four weeks before i
 Use: the dashboard's **scheduled turbulence** card lists the next Fed decision (federalreserve.gov calendar) and
 the next CPI, jobs and PCE releases (FRED API, optional `FRED_API_KEY`) with what to expect. A warning known days in advance. It does not say which way, so it is about risk (margin on each
 leg of a carry trade, stop distances), not direction.
+
+## Research: does a Fed decision the market expected still move crypto?
+
+`research/exp_fed_surprise.py`: Kalshi's Fed decision markets (public API, 29 settled decisions since May 2023)
+give the probability the market put on the outcome that happened, 2 hours before the statement. Against the
+largest move either way (candle highs and lows) of BTC, ETH, SOL and 27 altcoins on Binance perps:
+
+- **26 of 29 decisions were priced at 90% or more, and they still moved coins 2.0× their usual in the first
+  hour** (2.1× over 4 hours). The biggest 24-hour moves (March 2024, January 2025) followed decisions priced at 99%.
+- More surprise on the rate did not mean a bigger move (rank correlation −0.21 in the first hour; only 3
+  decisions had real doubt, so this part is weak).
+- Reading: the rate is priced in, but the statement, the projections and the press conference are not.
+
+## Research: how much margin does a hedged pair need through a Fed decision?
+
+`research/exp_event_margin.py`: the two legs of a hedged pair sit on different venues with separate margin, so
+a sharp move can liquidate one leg before the other's profit can be moved over. Largest move either way in the
+24 hours after 39 Fed decisions (2022–2026), 27 altcoins (724 coin-decisions), with no margin added:
+
+| Leverage | Move that liquidates | Liquidated after the Fed | In a usual week |
+|---|---|---|---|
+| 2× | 49.5% | 0.3% | 0.1% |
+| 3× | 32.8% | 0.7% | 0.3% |
+| 5× | 19.5% | 5.2% | 2.0% |
+| 10× | 9.5% | 32.7% | 16.0% |
+
+Closing both legs before and reopening after costs about 0.35% of the position every time (8 decisions a year:
+~2.8% a year); adding margin costs nothing but idle cash. Cutting only one leg (for example keeping the staked
+token and closing the short) removes the hedge and leaves the full price risk. The dashboard shows this table
+under the Fed card as historical data, not advice; the paper book scores hold vs close-and-reopen live.
 
 ## Run it
 

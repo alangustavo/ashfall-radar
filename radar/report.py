@@ -103,6 +103,8 @@ def build(data_dir=None, out_dir='site'):
         exit_apr=paper.EXIT_CARRY_APR, exit_h=paper.EXIT_HOURS, max_days=paper.MAX_DAYS,
         open=[{k: _clean(v) for k, v in p.items()} for p in book['open'].values()],
         closed=book['closed'][::-1],
+        fed=[e for e in book.get('fed', []) if e.get('end')], fed_pending=[e['time_utc'] for e in book.get('fed', []) if not e.get('end')],
+        fed_window_h=paper.FED_WINDOW_H,
         equity=[[e[0][:16].replace('T', ' '), round(e[1] + e[2], 2)] for e in book['equity']])
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)

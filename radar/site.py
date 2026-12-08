@@ -24,6 +24,8 @@ def publish(data_dir=None):
     with tempfile.TemporaryDirectory() as tmp:
         report.build(data_dir, tmp)
         Path(tmp, '.nojekyll').touch()
+        if os.getenv('RADAR_PAGES_CNAME'):              # custom domain (GitHub Pages keeps it only if the branch has it)
+            Path(tmp, 'CNAME').write_text(os.getenv('RADAR_PAGES_CNAME').strip() + chr(10), encoding='utf-8')
 
         def git(*args):
             subprocess.run(['git', *args], cwd=tmp, env=env, check=True, capture_output=True, timeout=120)

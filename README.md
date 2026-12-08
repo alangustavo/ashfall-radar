@@ -3,7 +3,7 @@
 **Funding-rate carry trades across 16 perp venues (Phoenix and 8 more DEXes, Binance and 6 more centralised exchanges): which pair pays, for how long, what it costs to enter, and how to do it.**
 Built for the [Long Tail](https://superteam.fun/earn/hackathon/long-tail) hackathon (Coingecko API × Superteam), Trading & Financial Markets track.
 
-**Live dashboard (updated hourly): https://alangustavo.github.io/ashfall-radar/** (English; Portuguese at `?lang=pt`).
+**Live dashboard (updated hourly): https://radar.jornadio.com/** (English; Portuguese at `?lang=pt`).
 Market data provided by [CoinGecko](https://www.coingecko.com/en/api); on-chain Solana data provided by [GeckoTerminal](https://www.geckoterminal.com).
 
 | | |

@@ -263,7 +263,7 @@ en:{ w_cap:'Sized at most {cap} per side, {s}% of the smaller open interest, so 
   'Coins are matched across venues by Coingecko coin id (Phoenix kBONK, Binance 1000BONKUSDT and OKX BONK-USDT-SWAP are all "bonk").',
   'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
   'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
- foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
+ contact:'Questions, ideas or a bug? Write to ',foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
 pt:{ w_cap:'Tamanho limitado a {cap} por lado, {s}% das posições abertas da perna menor, para a operação não mexer nesses mercados.',w_connect:'Conectar {w}',w_connected:'{w} conectada',w_open_app:'Abrir no app {w}',w_install:'Instalar {w}',w_disconnect:'Desconectar',
  w_arb:'Arbitrum {pk} · {usdc} USDC',w_guide_arb:' O seu USDC na Arbitrum pode ser depositado direto na Hyperliquid, sem ponte.',
  w_none:'Conecte uma carteira (Phantom, MetaMask, Solflare…) para ver o que essas operações significam com o seu saldo.',
@@ -399,7 +399,7 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, {s}% das posições abertas da pe
   'As moedas são ligadas entre corretoras pelo identificador da CoinGecko (Phoenix kBONK, Binance 1000BONKUSDT e OKX BONK-USDT-SWAP são todas "bonk").',
   'Uma <b>oportunidade</b> precisa de diferença de pelo menos {g}% ao ano na mesma direção por {h}+ horas, pagando o custo de US$ 1k em até {d} dias na média de 24h, com pelo menos US$ {oi} em posições abertas na Phoenix.',
   'Ainda não modelado: garantia em duas corretoras, risco de liquidação de uma perna num movimento brusco, custos de saque e transferência. Isto é um radar, não recomendação.'],
- foot:'Dados: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivativos, mercado global, onchain Solana) · APIs públicas da Phoenix, Binance e Hyperliquid · federalreserve.gov · FRED. Atualizado a cada hora. Última atualização {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Código</a>'}};
+ contact:'Dúvidas, ideias ou um erro? Escreva para ',foot:'Dados: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivativos, mercado global, onchain Solana) · APIs públicas da Phoenix, Binance e Hyperliquid · federalreserve.gov · FRED. Atualizado a cada hora. Última atualização {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Código</a>'}};
 
 let L=new URLSearchParams(location.search).get('lang')||localStorage.getItem('radar-lang')||'en';if(!T[L])L='en';
 const tr=(k,v)=>{let s=T[L][k]??T.en[k]??k;for(const x in v||{})s=s.split('{'+x+'}').join(v[x]);return s};
@@ -706,6 +706,8 @@ function render(){
  const how=document.getElementById('how');how.replaceChildren();
  for(const s of T[L].how){const li=el('li',{},how);li.innerHTML=s.replace('{g}',R.min_gap).replace('{h}',R.min_hours).replace('{d}',R.max_payback).replace('{oi}',R.min_oi.toLocaleString(LOC()))}
  document.getElementById('foot').innerHTML=tr('foot',{t:D.last_hour||'—'});
+ {const f=document.getElementById('foot'),p=el('p',{},f,tr('contact')),m=['radar','jornadio.com'].join('@');   // assembled here: no address in the HTML
+  el('a',{href:'mailto:'+m},p,m)}
 }
 for(const b of ['en','pt'])document.getElementById('b-'+b).addEventListener('click',()=>{L=b;localStorage.setItem('radar-lang',b);render()});
 document.getElementById('dex-sol').addEventListener('change',render);

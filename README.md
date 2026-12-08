@@ -302,6 +302,10 @@ imports the Phoenix client of [Ashfall](https://github.com/alangustavo/ashfall) 
 sibling checkout. The order-book walk in `radar/venues.py` and the dashboard style follow the same approach as
 Ashfall's, rewritten here. Nothing else is reused.
 
+## Contact
+
+Questions, ideas or a bug: **radar [at] jornadio.com**, or open an issue on this repository.
+
 ## License
 
 MIT

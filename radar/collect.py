@@ -157,6 +157,14 @@ if __name__ == '__main__':
         import json
         ss = staking.stake_short(DATA, rows, quotes)
         (DATA / 'stake_short.json').write_text(json.dumps(ss), encoding='utf-8')
+        multi = [c for c, qs in quotes.items() if len(qs) >= 2]
+        phx = {r['coingecko_id'] for r in rows if r['coingecko_id']}
+        cg = dict(venues=len({q['venue'] for qs in quotes.values() for q in qs}), quotes=sum(len(qs) for qs in quotes.values()),
+                  coins_multi=len(multi), phoenix_matched=len(phx & set(quotes)), phoenix_coins=len(phx),
+                  hedged=sum(1 for r in rows if r.get('hedge_venue')),
+                  spot_depth=sum(1 for r in rows if r.get('spot_depth_up_usd') is not None),
+                  lsts=len(ss), lst_pools=sum((r.get('pools') or {}).get('n', 0) for r in ss))
+        (DATA / 'cg_stats.json').write_text(json.dumps(cg), encoding='utf-8')
         print('stake+short:', [(r['label'], r['short_venue'], round(r['total_apr'], 1)) for r in ss])
     except Exception:                                # noqa: BLE001
         log.exception('stake+short failed')

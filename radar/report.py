@@ -61,6 +61,9 @@ def build(data_dir=None, out_dir='site'):
     payload['macro'] = dict(next=macro.schedule(data_dir), stats=macro.EVENT_STATS)
     sf = data_dir / 'stake_short.json'
     payload['stake'] = json.loads(sf.read_text(encoding='utf-8')) if sf.exists() else []
+    cf = data_dir / 'cg_stats.json'
+    payload['cg'] = json.loads(cf.read_text(encoding='utf-8')) if cf.exists() else {}
+    payload['cg']['dominance_days'] = len(payload['dominance'])
     book = paper.load(data_dir)
     payload['paper'] = dict(
         started=(book['started'] or '')[:16].replace('T', ' '), notional=paper.NOTIONAL,

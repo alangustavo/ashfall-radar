@@ -62,10 +62,40 @@ def staking_apys(data_dir):
     return out
 
 
+def lst_pools(data_dir):
+    """Where to swap into each Solana liquid staking token: its deepest Solana DEX pools (Coingecko onchain /
+    GeckoTerminal). The token's Solana mint comes from Coingecko's coin data. Refreshed at most once a day."""
+    f = data_dir / 'lst_pools.json'
+    if f.exists() and time.time() - f.stat().st_mtime < 20 * 3600:
+        return json.loads(f.read_text(encoding='utf-8'))
+    out = {}
+    for lst in LSTS:
+        try:
+            c = coingecko._get(f'/coins/{lst}', localization='false', tickers='false', market_data='false',
+                               community_data='false', developer_data='false')
+            mint = (c.get('platforms') or {}).get('solana')
+            if not mint:
+                continue
+            p = coingecko._get(f'/onchain/networks/solana/tokens/{mint}/pools', include='dex', page=1)['data']
+            pools = [dict(name=x['attributes']['name'], dex=x['relationships']['dex']['data']['id'],
+                          liq_usd=float(x['attributes'].get('reserve_in_usd') or 0),
+                          vol24_usd=float((x['attributes'].get('volume_usd') or {}).get('h24') or 0)) for x in p]
+            pools.sort(key=lambda q: -q['liq_usd'])
+            out[lst] = dict(mint=mint, top=pools[:3], n=len(pools), liq_usd=sum(q['liq_usd'] for q in pools))
+        except Exception:                            # noqa: BLE001
+            pass
+    if out:
+        f.write_text(json.dumps(out), encoding='utf-8')
+    elif f.exists():
+        return json.loads(f.read_text(encoding='utf-8'))
+    return out
+
+
 def stake_short(data_dir, rows, quotes):
     """One row per LST: best venue to short the base (highest funding: shorts receive it), the total carry,
     and what it means for $100 and $1,000."""
     apys = staking_apys(data_dir)
+    pools = lst_pools(data_dir)
     by_sym = {r['symbol']: r for r in rows}
     out = []
     for lst, (label, base, psym) in LSTS.items():
@@ -89,5 +119,5 @@ def stake_short(data_dir, rows, quotes):
             day_1000=per_day(1000), day_100=per_day(100),
             payback_days_1000=(1000 * cost_pct / 100 + fixed) / per_day(1000) if total > 0 else None,
             payback_days_100=(100 * cost_pct / 100 + fixed) / per_day(100) if total > 0 else None,
-            venues=sorted(venues, key=lambda v: -v['apr'])))
+            venues=sorted(venues, key=lambda v: -v['apr']), pools=pools.get(lst)))
     return sorted(out, key=lambda r: -r['total_apr'])

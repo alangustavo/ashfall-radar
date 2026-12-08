@@ -3,7 +3,8 @@
 **Funding, basis, liquidity and turbulence for every Phoenix perp on Solana, measured against the rest of the market.**
 Built for the [Long Tail](https://superteam.fun/earn/hackathon/long-tail) hackathon (Coingecko API × Superteam), Trading & Financial Markets track.
 
-**Live dashboard (updated hourly): https://alangustavo.github.io/ashfall-radar/**
+**Live dashboard (updated hourly): https://alangustavo.github.io/ashfall-radar/** (English; Portuguese at `?lang=pt`).
+Market data provided by [CoinGecko](https://www.coingecko.com/en/api); on-chain Solana data provided by [GeckoTerminal](https://www.geckoterminal.com).
 
 > Work in progress (started 7 Dec 2026). Read-only: it never trades, holds no wallet and signs nothing.
 
@@ -65,10 +66,19 @@ After each snapshot it rebuilds a static dashboard and pushes it to the `gh-page
 
 - `/derivatives/exchanges/{id}?include_tickers=all`: every Phoenix and Binance perp ticker (price, index,
   basis, open interest, 24h volume), matched by **exact contract symbol**;
+- **Staking yield without any protocol API:** `/coins/{id}/market_chart` for JitoSOL, mSOL, JupSOL, BNSOL and
+  wstETH against SOL / ETH; the 60-day slope of the price ratio is the staking yield.
+- **Where to swap on Solana:** each token's Solana mint from `/coins/{id}`, then
+  `/onchain/networks/solana/tokens/{mint}/pools` (GeckoTerminal data) for its deepest DEX pools.
 - `/global` and `/global/market_cap_chart`: market cap and BTC dominance (daily history since 2013);
 - `/onchain/networks/solana/...` (pools, trades, OHLCV, top holders): the onchain research below.
 
 ## How Solana is used
+
+- Every market the radar prices is a **Phoenix perpetual on Solana**; its order book is walked live to measure entry cost.
+- **Stake + short** runs entirely on Solana when the short is on Phoenix: a Solana liquid staking token
+  (JitoSOL, mSOL, JupSOL, BNSOL) plus a SOL short on Phoenix. The radar shows the deepest Solana DEX pools
+  (Orca, Raydium, Meteora…) to swap in and out, from Coingecko's onchain data.
 
 Phoenix is a Solana perp exchange: every market the radar tracks settles on Solana. The onchain research
 uses Solana DEX pools (Orca, Raydium, Meteora, HumidiFi) through Coingecko's onchain API.

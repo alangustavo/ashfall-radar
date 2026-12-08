@@ -19,7 +19,12 @@ h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}h3{font-size:1
 .hero .k{color:var(--text-secondary);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .hero p{margin:4px 0 0;font-size:17px}
 ol.steps{margin:8px 0 4px 20px;padding:0;font-size:14px}ol.steps li{margin:6px 0}
-.hero a{font-size:14px}.hero .warn{color:var(--text-secondary);font-size:14px;margin-top:6px}
+.hero a{font-size:14px}
+.cgline{font-size:13px;color:var(--text-secondary);margin:-8px 0 14px}.cgline a{font-weight:600}
+.attr{font-size:12px;color:var(--text-secondary);margin:6px 0 0}
+.cggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 18px;margin-top:8px}
+.cggrid div{font-size:14px}.cggrid b.n{font-size:20px;font-variant-numeric:tabular-nums;display:block}
+.cggrid code{font-size:11px;color:var(--text-secondary)}.hero .warn{color:var(--text-secondary);font-size:14px;margin-top:6px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
 .tile,.card{background:var(--surface-1);border-radius:10px;padding:14px 16px}
 .tile .k{color:var(--text-secondary);font-size:13px}.tile .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
@@ -53,8 +58,11 @@ a{color:var(--series-1)}
 <header><div><h1>Ashfall Funding Radar</h1><p class="sub" data-i18n="sub"></p></div>
 <div class="lang" role="group" aria-label="Language"><button id="b-en" type="button">EN</button><button id="b-pt" type="button">PT</button></div></header>
 
+<p class="cgline" id="cgline"></p>
 <div class="hero"><div class="k" data-i18n="hero_k"></div><p id="hero"></p><div class="warn" id="hero-warn"></div></div>
 <div class="tiles" id="tiles"></div>
+
+<div class="card"><h2 data-i18n="cg_h"></h2><p class="note" data-i18n="cg_note"></p><div class="cggrid" id="cg"></div></div>
 
 <div class="card" id="fed-card"><h2 data-i18n="macro_h"></h2><div id="fed"></div></div>
 
@@ -67,6 +75,7 @@ a{color:var(--series-1)}
 
 <div class="card"><h2 data-i18n="pairs_h"></h2><p class="note" id="pairs-note"></p>
 <div class="tablewrap" id="pairs"></div>
+<p class="attr" id="attr-pairs"></p>
 <details id="howto-pair"><summary data-i18n="howto_pair_s"></summary><div id="howto-pair-body"></div></details>
 <details><summary data-i18n="details"></summary>
 <p class="note" data-i18n="details_note" style="margin-top:8px"></p><div class="tablewrap" id="pairs-full"></div>
@@ -74,7 +83,7 @@ a{color:var(--series-1)}
 </details></div>
 
 <div class="card"><h2 data-i18n="stake_h"></h2><p class="note" data-i18n="stake_note"></p>
-<div class="tablewrap" id="stake"></div>
+<div class="tablewrap" id="stake"></div><p class="attr" id="attr-stake"></p>
 <details><summary data-i18n="howto_stake_s"></summary><div id="howto-stake-body"></div></details></div>
 
 <div class="card"><h2 data-i18n="paper_h"></h2>
@@ -86,9 +95,9 @@ a{color:var(--series-1)}
 
 <div class="card"><h2 data-i18n="turb_h"></h2><p class="note" id="turb-note"></p><div class="tablewrap" id="turb"></div></div>
 
-<div class="card"><h2 data-i18n="dom_h"></h2><p class="note" data-i18n="dom_note"></p><div id="dom"></div></div>
+<div class="card"><h2 data-i18n="dom_h"></h2><p class="note" data-i18n="dom_note"></p><div id="dom"></div><p class="attr" id="attr-dom"></p></div>
 
-<div class="card"><details><summary data-i18n="all_h" style="margin-top:0"></summary><div class="tablewrap" id="all" style="margin-top:10px"></div></details></div>
+<div class="card"><details><summary data-i18n="all_h" style="margin-top:0"></summary><div class="tablewrap" id="all" style="margin-top:10px"></div><p class="attr" id="attr-all"></p></details></div>
 
 <div class="card"><h2 data-i18n="how_h"></h2><ul class="note" style="margin:6px 0 0 18px;padding:0" id="how"></ul></div>
 <footer id="foot"></footer>
@@ -97,7 +106,20 @@ a{color:var(--series-1)}
 <script>
 const D=__DATA__;
 const T={
-en:{ howto_pair_s:'How to do this trade, step by step',howto_stake_s:'How to do stake + short, step by step',
+en:{ cgline:'Market data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · on-chain Solana data provided by <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
+ cg_h:'What the CoinGecko API does here',cg_note:'Phoenix shows the gap. CoinGecko data answers the rest: where to put the other side, whether it can take the size, what staking pays, and where to swap on Solana. Updated every hour.',
+ cg1:'perp contracts compared each hour on {v} venues, matched by CoinGecko coin id ({m} of {p} Phoenix coins found elsewhere)',cg1e:'/derivatives/exchanges/{id}',
+ cg2:'hedge legs sized with open interest, volume and spread; spot depth ±2% for {d} candidates',cg2e:'/derivatives/exchanges · /coins/{id}/tickers?depth=true',
+ cg3:'liquid staking tokens: staking yield measured from 60 days of prices alone, no protocol API',cg3e:'/coins/{id}/market_chart',
+ cg4:'Solana DEX pools where those tokens trade, ranked by liquidity (where to swap in and out)',cg4e:'/onchain/networks/solana/tokens/{mint}/pools',
+ cg5:'days of BTC dominance and total market cap, since 2013',cg5e:'/global · /global/market_cap_chart',
+ cg6:'median error of CoinGecko funding vs the venues\' own APIs, % a year (checked before use)',cg6e:'research/validate_hedge.py',
+ hero_cg:'{venue} was chosen among {n} venues compared with CoinGecko data.',
+ attr_pairs:'Hedge venues, their funding, open interest, volume and spread: data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>. Phoenix funding and order book: Phoenix API.',
+ attr_stake:'Staking yields and short-venue funding: data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>. Solana pools: on-chain data provided by <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>.',
+ attr_dom:'Data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>.',attr_all:'Open interest, 24h volume and basis: data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>.',
+ c_swap:'Swap on Solana',tip_swap:'Deepest Solana DEX pool for this token and its liquidity (GeckoTerminal on-chain data via the CoinGecko API).',
+ howto_pair_s:'How to do this trade, step by step',howto_stake_s:'How to do stake + short, step by step',
  hero_how:'How to do it ↓',
  how_pair:['You need: a Solana wallet (Phantom or Solflare) with USDC for Phoenix, and an account on {venue} (identity check required) with USDC.',
   'Split your money in two: with <b>$100</b>, put <b>$50</b> as collateral on Phoenix and <b>$50</b> on {venue}. Moving USDC to {venue} usually costs about $1.',
@@ -174,7 +196,20 @@ en:{ howto_pair_s:'How to do this trade, step by step',howto_stake_s:'How to do 
   'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
   'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
  foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
-pt:{ howto_pair_s:'Como fazer esta operação, passo a passo',howto_stake_s:'Como fazer staking + venda, passo a passo',
+pt:{ cgline:'Dados de mercado fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · dados onchain da Solana fornecidos pelo <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
+ cg_h:'O que a API da CoinGecko faz aqui',cg_note:'A Phoenix mostra a diferença. Os dados da CoinGecko respondem o resto: onde fazer o outro lado, se ele aguenta o tamanho, quanto o staking paga e onde trocar na Solana. Atualizado a cada hora.',
+ cg1:'contratos perpétuos comparados a cada hora em {v} corretoras, ligados pelo identificador da CoinGecko ({m} de {p} moedas da Phoenix encontradas em outras corretoras)',cg1e:'/derivatives/exchanges/{id}',
+ cg2:'pernas de proteção dimensionadas com posições abertas, volume e spread; profundidade à vista ±2% para {d} candidatos',cg2e:'/derivatives/exchanges · /coins/{id}/tickers?depth=true',
+ cg3:'tokens de staking líquido: rendimento medido só por 60 dias de preços, sem API de protocolo',cg3e:'/coins/{id}/market_chart',
+ cg4:'pools de DEX na Solana onde esses tokens são negociados, ordenadas por liquidez (onde trocar para entrar e sair)',cg4e:'/onchain/networks/solana/tokens/{mint}/pools',
+ cg5:'dias de dominância do BTC e valor total do mercado, desde 2013',cg5e:'/global · /global/market_cap_chart',
+ cg6:'erro mediano do funding da CoinGecko contra as APIs das próprias corretoras, % ao ano (conferido antes de usar)',cg6e:'research/validate_hedge.py',
+ hero_cg:'A {venue} foi escolhida entre {n} corretoras comparadas com dados da CoinGecko.',
+ attr_pairs:'Corretoras de proteção, funding, posições abertas, volume e spread: dados fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>. Funding e livro de ofertas da Phoenix: API da Phoenix.',
+ attr_stake:'Rendimento do staking e funding da venda: dados fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>. Pools na Solana: dados onchain fornecidos pelo <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>.',
+ attr_dom:'Dados fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>.',attr_all:'Posições abertas, volume 24h e basis: dados fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>.',
+ c_swap:'Trocar na Solana',tip_swap:'Pool de DEX mais funda na Solana para este token e sua liquidez (dados onchain do GeckoTerminal pela API da CoinGecko).',
+ howto_pair_s:'Como fazer esta operação, passo a passo',howto_stake_s:'Como fazer staking + venda, passo a passo',
  hero_how:'Como fazer ↓',
  how_pair:['Você precisa de: uma carteira Solana (Phantom ou Solflare) com USDC para a Phoenix, e uma conta na {venue} (exige verificação de identidade) com USDC.',
   'Divida o dinheiro em dois: com <b>US$ 100</b>, coloque <b>US$ 50</b> de garantia na Phoenix e <b>US$ 50</b> na {venue}. Mandar USDC para a {venue} costuma custar cerca de US$ 1.',
@@ -326,6 +361,14 @@ function render(){
    table('fed-t',M.next.slice(0,8).map(e=>({e,s:M.stats[e.event]})),[[tr('c_release'),r=>tr('ev_'+r.e.event)],[tr('c_when'),r=>fmt(r.e.time_utc)],[tr('c_in'),r=>left(r.e.time_utc)],
     [tr('c_btc1'),r=>num(r.s.btc_x,1)+'×'],[tr('c_above'),r=>Math.round(r.s.btc_share*100)+'%'],[tr('c_eth1'),r=>num(r.s.eth_x,1)+'×']]);
    el('p',{class:'note'},host,tr('macro_src'))}}
+ document.getElementById('cgline').innerHTML=tr('cgline');
+ {const C=D.cg||{},host=document.getElementById('cg');host.replaceChildren();
+  const items=[[C.quotes,'cg1',{v:C.venues,m:C.phoenix_matched,p:C.phoenix_coins}],[C.hedged,'cg2',{d:C.spot_depth}],[C.lsts,'cg3',{}],
+   [C.lst_pools,'cg4',{}],[C.dominance_days?C.dominance_days.toLocaleString(LOC()):null,'cg5',{}],['<0.6','cg6',{}]];
+  for(const [n,k,v] of items){if(n==null)continue;const d=el('div',{},host);el('b',{class:'n'},d,typeof n==='number'?n.toLocaleString(LOC()):String(n));d.appendChild(document.createTextNode(tr(k,v)));
+   el('br',{},d);el('code',{},d,tr(k+'e'))}}
+ if(best){const x=el('div',{},hw);x.textContent=tr('hero_cg',{venue:best.hedge_venue,n:(D.cg||{}).venues||8});hw.insertBefore(x,hw.firstChild)}
+ for(const k of ['pairs','stake','dom','all'])document.getElementById('attr-'+k).innerHTML=tr('attr_'+k);
  // hero link + how-to for the best pair
  if(best){const a=el('a',{href:'#howto-pair'},hw);a.textContent=' '+tr('hero_how');a.addEventListener('click',()=>{document.getElementById('howto-pair').open=true})}
  {const host=document.getElementById('howto-pair-body');host.replaceChildren();
@@ -341,6 +384,7 @@ function render(){
   table('stake',S,[[tr('c_token'),r=>r.label,tr('tip_token')],[tr('c_stk'),r=>({text:'+'+num(r.staking_apy,1)+'%',cls:'pos'}),tr('tip_stk')],
    [tr('c_shorton'),r=>(L==='pt'?'vender ':'short ')+r.base+' · '+r.short_venue,tr('tip_shorton')],[tr('c_fnow'),r=>apr(r.funding_apr),tr('tip_fnow')],
    [tr('c_total'),r=>apr(r.total_apr),tr('tip_total')],[tr('c_cap'),r=>apr(r.on_capital_apr),tr('tip_cap')],
+   [tr('c_swap'),r=>{const t=r.pools&&r.pools.top&&r.pools.top[0];return t?t.dex.replace(/-/g,' ')+' · '+usd(t.liq_usd):'—'},tr('tip_swap')],
    [tr('c_d100'),r=>money(r.day_100)],[tr('c_d1000'),r=>money(r.day_1000)],
    [tr('c_pb100'),r=>r.payback_days_100==null?'—':num(r.payback_days_100,1)+' '+tr('d'),tr('tip_pb100')]],tr('stake_none'));
   const host=document.getElementById('howto-stake-body');host.replaceChildren();

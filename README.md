@@ -1,10 +1,17 @@
 # Ashfall Funding Radar
 
-**Funding, basis, liquidity and turbulence for every Phoenix perp on Solana, measured against the rest of the market.**
+**Funding-rate carry trades across 16 perp venues (Phoenix and 8 more DEXes, Binance and 6 more centralised exchanges): which pair pays, for how long, what it costs to enter, and how to do it.**
 Built for the [Long Tail](https://superteam.fun/earn/hackathon/long-tail) hackathon (Coingecko API × Superteam), Trading & Financial Markets track.
 
 **Live dashboard (updated hourly): https://alangustavo.github.io/ashfall-radar/** (English; Portuguese at `?lang=pt`).
 Market data provided by [CoinGecko](https://www.coingecko.com/en/api); on-chain Solana data provided by [GeckoTerminal](https://www.geckoterminal.com).
+
+| | |
+|---|---|
+| ![Best pair right now](docs/screenshots/1-best-pair.jpg) | ![What the CoinGecko API does here](docs/screenshots/2-coingecko.jpg) |
+| ![Best pairs now](docs/screenshots/3-best-pairs.jpg) | ![No account needed: pairs across 9 DEXes](docs/screenshots/4-dex-pairs.jpg) |
+
+*Screenshots from 8 Dec 2026, 02:00 UTC.*
 
 > Work in progress (started 7 Dec 2026). Read-only: it never trades, holds no wallet and signs nothing.
 
@@ -69,7 +76,8 @@ After each snapshot it rebuilds a static dashboard and pushes it to the `gh-page
 ## How Coingecko API is used
 
 - **Best hedge venue (the core of the trade):** for every Phoenix market, Coingecko's derivatives tickers of
-  Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and Hyperliquid are matched to the Phoenix market by
+  Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and 8 DEXes (Hyperliquid, Aster, Lighter, Pacifica, Extended,
+  Paradex, dYdX, Orderly) are matched to the Phoenix market by
   **Coingecko coin id** (no symbol tables: Phoenix `kBONK`, Binance `1000BONKUSDT` and OKX `BONK-USDT-SWAP`
   are all `bonk`). The radar picks the venue that pays the hedge leg the most. Example on 7 Dec: to hedge a
   long JUP on Phoenix, Binance *charged* shorts 16.6%/yr while Bybit *paid* them 10.9%, so the pair earned

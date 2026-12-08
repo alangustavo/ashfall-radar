@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 280" role="img" aria-label="A distant volcano, ash drifting over a crowded waterhole, ash layers underground, and a radar watching both">
+  <defs>
+    <linearGradient id="st-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--st-sky-top)"/><stop offset="1" stop-color="var(--st-sky-bottom)"/>
+    </linearGradient>
+    <symbol id="st-rhino" viewBox="0 0 60 34">
+      <ellipse cx="28" cy="16" rx="20" ry="11"/>
+      <ellipse cx="50" cy="17" rx="9" ry="7"/>
+      <path d="M55 11 L60 4 L58 13 Z"/>
+      <rect x="13" y="22" width="5" height="11" rx="2"/><rect x="34" y="22" width="5" height="11" rx="2"/>
+    </symbol>
+    <symbol id="st-horse" viewBox="0 0 50 36">
+      <ellipse cx="22" cy="15" rx="15" ry="7"/>
+      <path d="M33 12 L42 2 L48 4 L40 16 Z"/>
+      <rect x="10" y="19" width="3" height="16" rx="1.5"/><rect x="30" y="19" width="3" height="16" rx="1.5"/>
+    </symbol>
+  </defs>
+  <!-- sky and ground -->
+  <rect x="0" y="0" width="1040" height="170" fill="url(#st-sky)"/>
+  <rect x="0" y="168" width="1040" height="112" fill="var(--st-ground)"/>
+  <!-- distant volcano and plume -->
+  <path d="M860 170 L930 98 L950 98 L1030 170 Z" fill="var(--st-volcano)"/>
+  <path d="M940 98 C 930 70, 950 55, 935 35 C 925 20, 945 8, 970 12 C 990 15, 1000 30, 985 42 C 975 52, 985 70, 960 80 C 952 86, 948 92, 945 98 Z" fill="var(--st-plume)" opacity=".9"/>
+  <!-- ash drifting west -->
+  <g fill="var(--st-ash-dot)" opacity=".75">
+    <circle cx="900" cy="40" r="2"/><circle cx="860" cy="55" r="1.6"/><circle cx="820" cy="38" r="2"/><circle cx="780" cy="62" r="1.5"/>
+    <circle cx="740" cy="45" r="2"/><circle cx="700" cy="70" r="1.6"/><circle cx="660" cy="52" r="2"/><circle cx="620" cy="80" r="1.5"/>
+    <circle cx="580" cy="60" r="2"/><circle cx="540" cy="92" r="1.6"/><circle cx="500" cy="72" r="2"/><circle cx="470" cy="105" r="1.5"/>
+    <circle cx="440" cy="85" r="2"/><circle cx="410" cy="118" r="1.6"/><circle cx="380" cy="98" r="2"/><circle cx="350" cy="130" r="1.5"/>
+    <circle cx="455" cy="140" r="1.8"/><circle cx="395" cy="150" r="1.4"/><circle cx="330" cy="112" r="1.8"/><circle cx="300" cy="145" r="1.4"/>
+  </g>
+  <!-- crowded waterhole -->
+  <ellipse cx="380" cy="176" rx="120" ry="12" fill="var(--st-water)"/>
+  <g fill="var(--st-animal)">
+    <use href="#st-rhino" x="280" y="138" width="60" height="34"/>
+    <use href="#st-rhino" x="335" y="141" width="56" height="32"/>
+    <use href="#st-horse" x="395" y="136" width="44" height="32"/>
+    <use href="#st-rhino" x="430" y="142" width="54" height="31"/>
+    <use href="#st-horse" x="250" y="140" width="40" height="29"/>
+  </g>
+  <!-- ash layers underground, one per hour -->
+  <g>
+    <rect x="0" y="196" width="1040" height="10" fill="var(--st-ash-1)"/>
+    <rect x="0" y="206" width="1040" height="7" fill="var(--st-ash-2)"/>
+    <rect x="0" y="213" width="1040" height="12" fill="var(--st-ash-1)"/>
+    <rect x="0" y="225" width="1040" height="6" fill="var(--st-ash-2)"/>
+    <rect x="0" y="231" width="1040" height="14" fill="var(--st-ash-1)"/>
+    <rect x="0" y="245" width="1040" height="8" fill="var(--st-ash-2)"/>
+    <rect x="0" y="253" width="1040" height="27" fill="var(--st-ash-1)"/>
+  </g>
+  <!-- a preserved skeleton in the layers -->
+  <g stroke="var(--st-bone)" stroke-width="2.5" stroke-linecap="round" fill="none">
+    <path d="M590 238 L660 238"/>
+    <path d="M600 238 L596 230 M612 238 L608 229 M624 238 L620 229 M636 238 L632 229 M648 238 L644 230"/>
+    <path d="M660 238 L676 232 L684 236 L676 241 Z"/>
+    <path d="M606 238 L602 252 M650 238 L654 252"/>
+  </g>
+  <!-- the radar watching the volcano and the crowd -->
+  <g transform="translate(70 150)">
+    <path d="M0 0 L 210 -95 A 230 230 0 0 1 228 -40 Z" fill="var(--series-1)" opacity=".14"/>
+    <path d="M0 0 m -34 0 a 34 34 0 0 1 68 0" fill="none" stroke="var(--series-1)" stroke-width="2" opacity=".55"/>
+    <path d="M0 0 m -58 0 a 58 58 0 0 1 116 0" fill="none" stroke="var(--series-1)" stroke-width="2" opacity=".35"/>
+    <path d="M0 0 m -82 0 a 82 82 0 0 1 164 0" fill="none" stroke="var(--series-1)" stroke-width="2" opacity=".2"/>
+    <line x1="0" y1="0" x2="210" y2="-95" stroke="var(--series-1)" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="7" fill="var(--series-1)"/>
+    <rect x="-3" y="0" width="6" height="18" fill="var(--series-1)"/>
+  </g>
+  <!-- labels (translated by the page) -->
+  <g font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="14" font-weight="600" fill="var(--st-label)">
+    <text x="1020" y="196" text-anchor="end" data-i18n="sv_volcano">the distant volcano: Fed and US inflation</text>
+    <text x="380" y="128" text-anchor="middle" data-i18n="sv_crowd">the crowded waterhole: everyone on one side</text>
+    <text x="70" y="186" text-anchor="middle" data-i18n="sv_radar">Radar</text>
+    <text x="700" y="274" data-i18n="sv_layers">Ashfall: every hour kept as a layer</text>
+  </g>
+</svg>

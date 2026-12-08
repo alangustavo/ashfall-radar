@@ -15,6 +15,14 @@ price near the real price. When most traders are short, shorts pay longs (negati
 longs pay shorts. Each exchange is its own crowd, so the same coin can have very different funding on two venues.
 Long on one venue and short the same amount on another, price moves cancel out and the funding difference remains.
 
+![A distant volcano, ash drifting over a crowded waterhole, ash layers underground, and a radar watching both](docs/ashfall-story.svg)
+
+**Why "Ashfall"?** Twelve million years ago, ash from a volcano 1,600 km away buried a crowded waterhole in
+Nebraska and kept every animal in its layers. Crypto has the same two dangers: shocks from far away (since 2022
+a Fed decision moves bitcoin 2–3× its usual, see the research below) and crowds on one side of a small market.
+The Radar watches the volcano and the crowd, so you can be paid by the crowd instead of standing in it.
+[Ashfall](https://github.com/alangustavo/ashfall), our paper trader, keeps every hour as a layer you can dig into.
+
 ## The problem
 
 Phoenix lists 115 perpetuals on Solana: crypto, and tokenized stocks, indices, gold, oil and FX. On small

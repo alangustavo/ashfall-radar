@@ -78,7 +78,9 @@ def build(data_dir=None, out_dir='site'):
     return out / 'index.html'
 
 
-TEMPLATE = (Path(__file__).resolve().parent / 'dashboard.html').read_text(encoding='utf-8')
+_HERE = Path(__file__).resolve().parent
+TEMPLATE = (_HERE / 'dashboard.html').read_text(encoding='utf-8').replace(
+    '__STORY__', (_HERE / 'story.svg').read_text(encoding='utf-8'))
 
 if __name__ == '__main__':
     print('wrote', build(out_dir=sys.argv[1] if len(sys.argv) > 1 else 'site'))

@@ -2,9 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ashfall Funding Radar: Phoenix perps vs the market</title>
 <style>
-.viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;--text-secondary:#666666;
+.viz-root{--st-sky-top:#e9e4da;--st-sky-bottom:#f3efe7;--st-ground:#d9cfbf;--st-volcano:#6b5e55;--st-plume:#a39d96;--st-ash-dot:#8d8780;--st-water:#9cc3e6;--st-animal:#4a4440;--st-ash-1:#c9c2b6;--st-ash-2:#b8b0a3;--st-bone:#f7f4ee;--st-label:#3b3632;color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;--text-secondary:#666666;
 --grid:#e6e6e6;--series-1:#257de0;--good:#008a17;--warning:#b26b00;--critical:#d03b3b;--marker:#666666}
-@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{--st-sky-top:#26231f;--st-sky-bottom:#2e2a25;--st-ground:#3a342d;--st-volcano:#141210;--st-plume:#5c5650;--st-ash-dot:#8b857e;--st-water:#2f5f8c;--st-animal:#cfc8bf;--st-ash-1:#4a443d;--st-ash-2:#403a34;--st-bone:#e9e3d9;--st-label:#e6e0d6;color-scheme:dark;--surface-1:#191919;
 --surface-2:#222222;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#333333;--series-1:#338ced;--good:#0aac23;--warning:#e2a03f;--critical:#eb6263;--marker:#9c9c9c}}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .viz-root{background:var(--surface-2);color:var(--text-primary);min-height:100vh;padding:28px 20px}
@@ -20,6 +20,8 @@ h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}h3{font-size:1
 .hero p{margin:4px 0 0;font-size:17px}
 ol.steps{margin:8px 0 4px 20px;padding:0;font-size:14px}ol.steps li{margin:6px 0}
 .hero a{font-size:14px}
+.story{background:var(--surface-1);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.story svg{display:block;width:100%;height:auto}.story p{margin:0;padding:12px 16px 14px;font-size:14px}
 .cgline{font-size:13px;color:var(--text-secondary);margin:-8px 0 14px}.cgline a{font-weight:600}
 .attr{font-size:12px;color:var(--text-secondary);margin:6px 0 0}
 .cggrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 18px;margin-top:8px}
@@ -61,6 +63,8 @@ a{color:var(--series-1)}
 <p class="cgline" id="cgline"></p>
 <div class="hero"><div class="k" data-i18n="hero_k"></div><p id="hero"></p><div class="warn" id="hero-warn"></div></div>
 <div class="tiles" id="tiles"></div>
+
+<div class="story">__STORY__<p data-i18n="story"></p></div>
 
 <div class="card"><h2 data-i18n="cg_h"></h2><p class="note" data-i18n="cg_note"></p><div class="cggrid" id="cg"></div></div>
 
@@ -106,7 +110,9 @@ a{color:var(--series-1)}
 <script>
 const D=__DATA__;
 const T={
-en:{ cgline:'Market data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · on-chain Solana data provided by <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
+en:{ story:'<b>Why “Ashfall”?</b> Twelve million years ago, ash from a volcano 1,600 km away buried a crowded waterhole in Nebraska and kept every animal in its layers. Crypto has the same two dangers: shocks from far away (since 2022 a Fed decision moves bitcoin 2–3× its usual) and crowds on one side of a small market. <b>The Radar watches the volcano and the crowd</b>, so you can be paid by the crowd instead of standing in it. <a href="https://alangustavo.github.io/ashfall/">Ashfall</a>, our paper trader, keeps every hour as a layer you can dig into.',
+ sv_volcano:'the distant volcano: Fed and US inflation',sv_crowd:'the crowded waterhole: everyone on one side',sv_radar:'Radar',sv_layers:'Ashfall: every hour kept as a layer',
+ cgline:'Market data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · on-chain Solana data provided by <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
  cg_h:'What the CoinGecko API does here',cg_note:'Phoenix shows the gap. CoinGecko data answers the rest: where to put the other side, whether it can take the size, what staking pays, and where to swap on Solana. Updated every hour.',
  cg1:'perp contracts compared each hour on {v} venues, matched by CoinGecko coin id ({m} of {p} Phoenix coins found elsewhere)',cg1e:'/derivatives/exchanges/{id}',
  cg2:'hedge legs sized with open interest, volume and spread; spot depth ±2% for {d} candidates',cg2e:'/derivatives/exchanges · /coins/{id}/tickers?depth=true',
@@ -196,7 +202,9 @@ en:{ cgline:'Market data provided by <a href="https://www.coingecko.com/en/api?u
   'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
   'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
  foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
-pt:{ cgline:'Dados de mercado fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · dados onchain da Solana fornecidos pelo <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
+pt:{ story:'<b>Por que “Ashfall”?</b> Há 12 milhões de anos, a cinza de um vulcão a 1.600 km soterrou um poço d\'água lotado em Nebraska e guardou cada animal em suas camadas. A cripto tem os mesmos dois perigos: choques que vêm de longe (desde 2022 uma decisão do FED mexe o bitcoin 2 a 3 vezes o normal) e multidões de um lado só num mercado pequeno. <b>O Radar vigia o vulcão e a multidão</b>, para você ser pago pela multidão em vez de ficar no meio dela. O <a href="https://alangustavo.github.io/ashfall/">Ashfall</a>, nosso trader simulado, guarda cada hora como uma camada que dá para escavar.',
+ sv_volcano:'o vulcão distante: FED e inflação americana',sv_crowd:'o poço lotado: todo mundo do mesmo lado',sv_radar:'Radar',sv_layers:'Ashfall: cada hora guardada como camada',
+ cgline:'Dados de mercado fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · dados onchain da Solana fornecidos pelo <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
  cg_h:'O que a API da CoinGecko faz aqui',cg_note:'A Phoenix mostra a diferença. Os dados da CoinGecko respondem o resto: onde fazer o outro lado, se ele aguenta o tamanho, quanto o staking paga e onde trocar na Solana. Atualizado a cada hora.',
  cg1:'contratos perpétuos comparados a cada hora em {v} corretoras, ligados pelo identificador da CoinGecko ({m} de {p} moedas da Phoenix encontradas em outras corretoras)',cg1e:'/derivatives/exchanges/{id}',
  cg2:'pernas de proteção dimensionadas com posições abertas, volume e spread; profundidade à vista ±2% para {d} candidatos',cg2e:'/derivatives/exchanges · /coins/{id}/tickers?depth=true',

@@ -32,7 +32,8 @@ def pairs(rows, quotes):
         lo, hi = min(qs, key=lambda q: q['apr']), max(qs, key=lambda q: q['apr'])
         carry = hi['apr'] - lo['apr']
         cost = lo['spread_pct'] + hi['spread_pct'] + 4 * TAKER_PCT     # cross both books in and out, both legs
-        out.append(dict(coin_id=cid, symbol=hi['symbol'], long_venue=lo['venue'], long_apr=lo['apr'],
+        out.append(dict(coin_id=cid, symbol=hi['symbol'], long_symbol=lo['symbol'], short_symbol=hi['symbol'],
+                        long_venue=lo['venue'], long_apr=lo['apr'],
                         long_oi_usd=lo['oi_usd'], short_venue=hi['venue'], short_apr=hi['apr'], short_oi_usd=hi['oi_usd'],
                         carry_apr=carry, cost_pct=cost, venues_n=len(qs),
                         solana=lo['venue'] in dex.SOLANA and hi['venue'] in dex.SOLANA,

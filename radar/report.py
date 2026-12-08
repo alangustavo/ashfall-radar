@@ -52,6 +52,8 @@ def _dex_pairs(data_dir, top=15):
     hours = sorted(d.hour.unique())
     last = d[d.hour == hours[-1]].sort_values('carry_apr', ascending=False).head(top)
     keyed = {h: set(zip(g.coin_id, g.long_venue, g.short_venue)) for h, g in d.groupby('hour')}
+    now = data_dir / 'dex_pairs_now.json'
+    legs = {(p['coin_id'], p['long_venue'], p['short_venue']): p for p in json.loads(now.read_text(encoding='utf-8'))} if now.exists() else {}
     out = []
     for r in last.to_dict('records'):
         k, n = (r['coin_id'], r['long_venue'], r['short_venue']), 0
@@ -61,6 +63,8 @@ def _dex_pairs(data_dir, top=15):
             n += 1
         hist = d[(d.coin_id == k[0]) & (d.long_venue == k[1]) & (d.short_venue == k[2])].tail(n)
         r.update(hours_open=n, carry_avg=float(hist.carry_apr.mean()))
+        leg = legs.get(k) or {}
+        r.update(long_symbol=leg.get('long_symbol'), short_symbol=leg.get('short_symbol'))
         r['payback_days'] = r['cost_pct'] / (r['carry_avg'] / 365) if r['carry_avg'] > 0 else None
         out.append({k2: _clean(v) for k2, v in r.items() if k2 != 'hour'})
     return out

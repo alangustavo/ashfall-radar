@@ -175,9 +175,11 @@ if __name__ == '__main__':
         print('stake+short:', [(r['label'], r['short_venue'], round(r['total_apr'], 1)) for r in ss])
     except Exception:                                # noqa: BLE001
         log.exception('stake+short failed')
+    import json
     try:
         dp = dexscan.pairs(rows, quotes)
         dexscan.save(DATA, g['hour'], dp)
+        (DATA / 'dex_pairs_now.json').write_text(json.dumps(dp), encoding='utf-8')   # per-leg symbols, for links
         print('DEX pairs:', [(p['symbol'], p['long_venue'], p['short_venue'], round(p['carry_apr'], 1)) for p in dp[:8]])
     except Exception:                                # noqa: BLE001
         log.exception('DEX scan failed')

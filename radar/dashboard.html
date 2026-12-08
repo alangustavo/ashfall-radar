@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ashfall Funding Radar: Phoenix perps vs the market</title>
+<style>
+.viz-root{color-scheme:light;--surface-1:#ffffff;--surface-2:#f6f6f4;--text-primary:#191919;--text-secondary:#666666;
+--grid:#e6e6e6;--series-1:#257de0;--good:#008a17;--warning:#b26b00;--critical:#d03b3b;--marker:#666666}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-1:#191919;
+--surface-2:#222222;--text-primary:#efefef;--text-secondary:#9c9c9c;--grid:#333333;--series-1:#338ced;--good:#0aac23;--warning:#e2a03f;--critical:#eb6263;--marker:#9c9c9c}}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.viz-root{background:var(--surface-2);color:var(--text-primary);min-height:100vh;padding:28px 20px}
+main{max-width:1100px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:17px;margin:0 0 2px}h3{font-size:14px;margin:0}
+.sub{color:var(--text-secondary);margin:0 0 16px}
+.lang{display:flex;border:1px solid var(--grid);border-radius:8px;overflow:hidden;flex:none}
+.lang button{background:var(--surface-1);color:var(--text-secondary);border:0;padding:6px 12px;font:600 13px system-ui;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--series-1);color:#fff}
+.hero{background:var(--surface-1);border-radius:10px;padding:16px 18px;margin-bottom:16px;box-shadow:inset 4px 0 0 var(--series-1)}
+.hero .k{color:var(--text-secondary);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.hero p{margin:4px 0 0;font-size:17px}.hero .warn{color:var(--text-secondary);font-size:14px;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;margin-bottom:16px}
+.tile,.card{background:var(--surface-1);border-radius:10px;padding:14px 16px}
+.tile .k{color:var(--text-secondary);font-size:13px}.tile .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.card{margin-bottom:16px}.note{color:var(--text-secondary);font-size:13px;margin:2px 0 10px}
+.explain{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;font-size:14px}
+.explain p{margin:4px 0 0}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.axis text{fill:var(--text-secondary);font-size:11px}.grid line{stroke:var(--grid)}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--grid);border-radius:8px;
+padding:6px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none;z-index:5;max-width:320px}
+.tip b{font-variant-numeric:tabular-nums}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 6px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--text-secondary);font-weight:600}
+th[data-tip]{cursor:help;text-decoration:underline dotted;text-underline-offset:3px}
+.pos{color:var(--good)}.neg{color:var(--critical)}.muted{color:var(--text-secondary)}
+.badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin-left:6px}
+.b-opp{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.b-turb{background:color-mix(in srgb,var(--warning) 18%,transparent);color:var(--warning)}
+.empty{color:var(--text-secondary);font-size:13px}
+.multiples{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+details>summary{cursor:pointer;font-weight:600;margin-top:10px}
+.fed-when{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;margin:4px 0}
+#fed-card.soon{box-shadow:inset 4px 0 0 var(--warning)}
+footer{color:var(--text-secondary);font-size:12px;margin-top:20px}
+a{color:var(--series-1)}
+</style></head>
+<body><div class="viz-root"><main>
+<header><div><h1>Ashfall Funding Radar</h1><p class="sub" data-i18n="sub"></p></div>
+<div class="lang" role="group" aria-label="Language"><button id="b-en" type="button">EN</button><button id="b-pt" type="button">PT</button></div></header>
+
+<div class="hero"><div class="k" data-i18n="hero_k"></div><p id="hero"></p><div class="warn" id="hero-warn"></div></div>
+<div class="tiles" id="tiles"></div>
+
+<div class="card" id="fed-card"><h2 data-i18n="macro_h"></h2><div id="fed"></div></div>
+
+<div class="card"><h2 data-i18n="what_h"></h2>
+<div class="explain">
+<div><h3 data-i18n="e1_h"></h3><p data-i18n="e1"></p></div>
+<div><h3 data-i18n="e2_h"></h3><p data-i18n="e2"></p></div>
+<div><h3 data-i18n="e3_h"></h3><p data-i18n="e3"></p></div>
+</div></div>
+
+<div class="card"><h2 data-i18n="pairs_h"></h2><p class="note" id="pairs-note"></p>
+<div class="tablewrap" id="pairs"></div>
+<details><summary data-i18n="details"></summary>
+<p class="note" data-i18n="details_note" style="margin-top:8px"></p><div class="tablewrap" id="pairs-full"></div>
+<h3 style="margin-top:14px" data-i18n="hedge_h"></h3><p class="note" data-i18n="hedge_note"></p><div class="tablewrap" id="hedge"></div>
+</details></div>
+
+<div class="card"><h2 data-i18n="paper_h"></h2>
+<p class="note" id="paper-note"></p><div class="tiles" id="paper-tiles"></div>
+<div id="paper-eq"></div><h3 style="margin-top:12px" data-i18n="open_h"></h3><div class="tablewrap" id="paper-open"></div>
+<h3 style="margin-top:12px" data-i18n="closed_h"></h3><div class="tablewrap" id="paper-closed"></div></div>
+
+<div class="card"><h2 data-i18n="hist_h"></h2><p class="note" data-i18n="hist_note"></p><div class="multiples" id="hist"></div></div>
+
+<div class="card"><h2 data-i18n="turb_h"></h2><p class="note" id="turb-note"></p><div class="tablewrap" id="turb"></div></div>
+
+<div class="card"><h2 data-i18n="dom_h"></h2><p class="note" data-i18n="dom_note"></p><div id="dom"></div></div>
+
+<div class="card"><details><summary data-i18n="all_h" style="margin-top:0"></summary><div class="tablewrap" id="all" style="margin-top:10px"></div></details></div>
+
+<div class="card"><h2 data-i18n="how_h"></h2><ul class="note" style="margin:6px 0 0 18px;padding:0" id="how"></ul></div>
+<footer id="foot"></footer>
+<div class="tip" id="tip"></div>
+</main></div>
+<script>
+const D=__DATA__;
+const T={
+en:{sub:'Every Phoenix perp on Solana compared with Binance, Bybit, OKX and five more venues every hour: the funding gap, how long it has lasted, what it costs to enter on the real Phoenix order book, and how many days until it pays back. Read-only: nothing here trades.',
+ hero_k:'Best pair right now',
+ hero:'Buy <b>{sym}</b> on Phoenix and sell it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
+ hero_s:'Sell <b>{sym}</b> on Phoenix and buy it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
+ hero_ok:'✓ It meets every rule of an opportunity.',
+ hero_wait:'Not an opportunity yet: a gap must hold for {n}+ hours before it counts (it can vanish fast).',
+ hero_none:'No pair has a measured cost yet. Check back in an hour.',
+ t_markets:'Phoenix markets',t_hours:'Hours collected',t_opps:'Opportunities now',t_turb:'Turbulence alerts',t_dom:'BTC dominance',
+ macro_h:'Scheduled turbulence: US releases that move crypto',
+ macro_note:'Since 2022 the first hour after a {lbl} moved BTC {x}× its usual for that hour (above usual in {s}% of {n}), ETH {e}×.',
+ macro_tail:'No reliable direction before or after. For a hedged pair this is a margin warning: the legs cancel in price, but a sharp move can liquidate one of them.',
+ macro_proj:'With economic projections (dot plot). ',macro_src:'Sources: federalreserve.gov (Fed decisions, 14:00 New York) and FRED, St. Louis Fed (CPI, jobs, PCE, 08:30 New York). GDP releases showed no effect and are not listed.',
+ macro_none:'Release calendar unavailable right now.',in:'in',now:'now',d:'d',h:'h',
+ ev_FOMC:'Fed decision',ev_CPI:'US inflation (CPI)',ev_Payrolls:'US jobs report',ev_PCE:'PCE inflation',
+ c_release:'Release',c_when:'When',c_in:'In',c_btc1:'BTC 1st hour vs usual',c_above:'Above usual',c_eth1:'ETH 1st hour',
+ what_h:'What is a funding gap?',
+ e1_h:'Funding',e1:'A perpetual contract never expires, so traders pay each other a small fee every hour (or 4h, 8h) to keep its price near the real price. When most traders are <b>short</b>, shorts pay longs. When most are <b>long</b>, longs pay shorts.',
+ e2_h:'Why venues differ',e2:'Each exchange is its own crowd. On a big venue buyers and sellers balance out; on a small Phoenix market a few large sellers can push funding to −100% a year while Binance pays +11% for the same coin.',
+ e3_h:'The trade',e3:'<b>Buy on Phoenix and sell the same amount elsewhere</b> (or the reverse). Price moves cancel out; you collect both funding payments. Example: $1,000 long JTO on Phoenix at −57%/yr (longs receive) and $1,000 short on a venue paying +11%/yr earns ~68%/yr, about $1.86 a day. It only pays if the gap <b>lasts</b> longer than the costs take to repay.',
+ pairs_h:'Best pairs now',pairs_note:'Ranked by what the pair earns. A pair becomes an opportunity when the gap holds {h}+ hours and repays its cost within {d} days. Hover a column title for its meaning.',
+ details:'Show details (funding per venue, costs, size)',details_note:'Gap = Phoenix funding minus the median of Binance and Hyperliquid. Costs are measured on the live Phoenix order book for $1,000 and $5,000, plus the hedge venue spread and taker fees on both legs.',
+ hedge_h:'Can the other side take the size?',hedge_note:'For each candidate, Coingecko compares the same coin on Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and Hyperliquid and picks the venue that pays the hedge the most. Spot depth = dollars needed to move the price 2% on the five deepest spot markets.',
+ c_market:'Market',c_trade:'Trade',c_earns:'Earns a year',c_day:'Per $1,000 a day',c_payback:'Pays back in',c_open:'Open for',
+ tip_market:'Phoenix perpetual market (Solana).',tip_trade:'Side to take on Phoenix, and the venue for the opposite side: the one Coingecko ranks as paying the most.',
+ tip_earns:'Funding both legs collect together, % a year, average of the last 24 hours.',tip_day:'The same in dollars: per day, for $1,000 on each leg, before costs.',
+ tip_payback:'Days of funding needed to repay the measured cost of opening and closing $1,000.',tip_open:'Hours the gap has kept the same direction above 15% a year. Longer = more trustworthy.',
+ trade_l:'buy Phoenix · sell {v}',trade_s:'sell Phoenix · buy {v}',opp:'✓ opportunity',turb:'⚠ turbulence',
+ c_phx:'Phoenix funding',tip_phx:'Funding on Phoenix, % a year. Negative = shorts pay longs.',c_hedge:'Hedge venue',tip_hedge:'Funding on the chosen hedge venue, % a year.',
+ c_gap:'Gap now',tip_gap:'Phoenix funding minus the median of Binance and Hyperliquid, % a year.',c_c1:'Cost $1k',tip_c1:'Measured round trip for $1,000 on each leg.',
+ c_c5:'Cost $5k',tip_c5:'Measured round trip for $5,000 on each leg.',c_oi:'Phoenix OI',tip_oi:'Open interest on Phoenix: how big the market is. It caps the trade size.',
+ thin:'too thin',c_every:'Pays every',tip_every:'Funding interval of the hedge contract.',c_nv:'Venues',tip_nv:'Hedge venues where Coingecko lists this coin.',
+ c_hoi:'Hedge OI',tip_hoi:'Open interest of the hedge contract.',c_hvol:'Hedge 24h volume',tip_hvol:'24h volume of the hedge contract.',
+ c_hspr:'Hedge spread',tip_hspr:'Bid-ask spread of the hedge contract (part of the cost).',c_up:'Spot depth +2%',c_down:'Spot depth −2%',tip_depth:'Dollars needed to move the spot price 2% on the five deepest spot markets (Coingecko).',
+ none_now:'None right now.',no_cand:'No candidates priced yet.',
+ paper_h:'Paper carry book (simulated, no real money)',
+ paper_note:'Every opportunity opens ${n} on each leg: Phoenix and the hedge venue Coingecko ranks best at that hour. It pays the measured round-trip cost (half in, half out), collects funding every hour at the live rates of both venues, marks both legs to market, and exits when the pair earns under {x}%/yr for {h} hours in a row (or after {d} days). ',
+ paper_since:'Running since {t} UTC.',paper_wait:'Starts with the first opportunity.',
+ p_open:'Open positions',p_closed:'Closed trades',p_win:'Winners',p_real:'Realised P&L',p_unreal:'Open P&L',of:'of',
+ open_h:'Open',closed_h:'Closed',no_open:'No open positions.',no_closed:'No closed trades yet.',
+ c_side:'Phoenix side',long:'Long',short:'Short',c_opened:'Opened',c_hours:'Hours',c_carry:'Pair earns now',c_fund:'Funding',c_drift:'Price drift',c_costs:'Costs',c_netnow:'Net if closed now',c_net:'Net',c_exit:'Exit',
+ tip_drift:'Profit or loss from the two legs moving apart in price.',
+ hist_h:'How long do the gaps last?',hist_note:'Hourly funding gap (% a year) for the six largest. A gap that keeps its sign for days is tradeable; one that flips every few hours is not.',
+ need2:'Needs two hours of data.',nodata:'No data yet.',
+ turb_h:'Turbulence alert',turb_note:'When a market\'s hourly volume reaches {t}× its 7-day median, a move of {m}%+ within {h}h followed {a}% of the time vs {b}% for comparable hours ({s}, {n} spikes). It warns of a big move, not its direction.',
+ c_vr:'Last hour volume vs 7-day median',calm:'calm',no_liquid:'No liquid markets measured yet.',
+ dom_h:'Bitcoin dominance since 2013',dom_note:'BTC market cap as a share of the whole crypto market (Coingecko). Context only: tested as a signal for altcoins, it did not hold after 2021.',
+ all_h:'All Phoenix markets',c_class:'Class',c_basis:'Basis',c_vol:'24h volume',
+ how_h:'How the numbers are made',
+ how:['Exact funding on Phoenix, Binance and Hyperliquid comes from their own APIs. For Bybit, OKX, Bitget, Gate, MEXC and KuCoin the rate comes from Coingecko and the interval from each venue: checked against the venues\' own rates, the median error is under 0.6% a year.',
+  'Coins are matched across venues by Coingecko coin id (Phoenix kBONK, Binance 1000BONKUSDT and OKX BONK-USDT-SWAP are all "bonk").',
+  'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
+  'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
+ foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
+pt:{sub:'Todos os perpétuos da Phoenix (Solana) comparados a cada hora com Binance, Bybit, OKX e mais cinco corretoras: a diferença de funding, há quanto tempo ela dura, quanto custa entrar no livro de ofertas real da Phoenix e em quantos dias o custo se paga. Só leitura: nada aqui opera.',
+ hero_k:'Melhor par agora',
+ hero:'Comprar <b>{sym}</b> na Phoenix e vender na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
+ hero_s:'Vender <b>{sym}</b> na Phoenix e comprar na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
+ hero_ok:'✓ Cumpre todas as regras de uma oportunidade.',
+ hero_wait:'Ainda não é oportunidade: a diferença precisa durar {n}+ horas para contar (ela pode sumir rápido).',
+ hero_none:'Nenhum par tem custo medido ainda. Volte em uma hora.',
+ t_markets:'Mercados da Phoenix',t_hours:'Horas coletadas',t_opps:'Oportunidades agora',t_turb:'Alertas de turbulência',t_dom:'Dominância do BTC',
+ macro_h:'Turbulência agendada: divulgações dos EUA que mexem com cripto',
+ macro_note:'Desde 2022, a primeira hora depois dessa divulgação ({lbl}) moveu o BTC {x}× o normal para aquela hora (acima do normal em {s}% de {n}), o ETH {e}×.',
+ macro_tail:'Sem direção previsível antes nem depois. Para um par protegido é um alerta de garantia: as pernas se anulam no preço, mas um movimento brusco pode liquidar uma delas.',
+ macro_proj:'Com projeções econômicas (dot plot). ',macro_src:'Fontes: federalreserve.gov (decisões do FED, 14h de Nova York) e FRED, do Fed de St. Louis (inflação, emprego, PCE, 8h30 de Nova York). O PIB não mostrou efeito e não aparece.',
+ macro_none:'Calendário de divulgações indisponível agora.',in:'em',now:'agora',d:'d',h:'h',
+ ev_FOMC:'Decisão do FED',ev_CPI:'Inflação dos EUA (CPI)',ev_Payrolls:'Emprego dos EUA (payroll)',ev_PCE:'Inflação PCE',
+ c_release:'Divulgação',c_when:'Quando',c_in:'Falta',c_btc1:'BTC 1ª hora vs normal',c_above:'Acima do normal',c_eth1:'ETH 1ª hora',
+ what_h:'O que é uma diferença de funding?',
+ e1_h:'Funding',e1:'Um contrato perpétuo nunca vence, então os traders pagam uns aos outros uma pequena taxa a cada hora (ou 4h, 8h) para manter o preço perto do preço real. Quando a maioria está <b>vendida</b>, os vendidos pagam os comprados. Quando a maioria está <b>comprada</b>, os comprados pagam os vendidos.',
+ e2_h:'Por que as corretoras diferem',e2:'Cada corretora é uma multidão diferente. Numa grande, compradores e vendedores se equilibram; num mercado pequeno da Phoenix, poucos vendedores grandes levam o funding a −100% ao ano enquanto a Binance paga +11% pela mesma moeda.',
+ e3_h:'A operação',e3:'<b>Comprar na Phoenix e vender o mesmo valor em outra corretora</b> (ou o contrário). A variação de preço se anula; você recebe os dois fundings. Exemplo: US$ 1.000 comprado em JTO na Phoenix a −57%/ano (comprados recebem) e US$ 1.000 vendido numa corretora pagando +11%/ano rendem ~68%/ano, cerca de US$ 1,86 por dia. Só compensa se a diferença <b>durar</b> mais que o tempo para pagar os custos.',
+ pairs_h:'Melhores pares agora',pairs_note:'Ordenados pelo que o par rende. Um par vira oportunidade quando a diferença dura {h}+ horas e paga o custo em até {d} dias. Passe o mouse no título de uma coluna para ver o que ela significa.',
+ details:'Ver detalhes (funding por corretora, custos, tamanho)',details_note:'Diferença = funding da Phoenix menos a mediana de Binance e Hyperliquid. Os custos são medidos no livro de ofertas real da Phoenix para US$ 1.000 e US$ 5.000, mais o spread da corretora de proteção e as taxas nas duas pernas.',
+ hedge_h:'O outro lado aguenta o tamanho?',hedge_note:'Para cada candidato, a CoinGecko compara a mesma moeda na Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin e Hyperliquid e escolhe a que mais paga a proteção. Profundidade à vista = dólares para mover o preço 2% nos cinco mercados à vista mais profundos.',
+ c_market:'Mercado',c_trade:'Operação',c_earns:'Rende ao ano',c_day:'Por US$ 1.000 ao dia',c_payback:'Paga o custo em',c_open:'Aberta há',
+ tip_market:'Mercado perpétuo da Phoenix (Solana).',tip_trade:'Lado a assumir na Phoenix e a corretora para o lado oposto: a que a CoinGecko aponta como a que mais paga.',
+ tip_earns:'Funding que as duas pernas recebem juntas, em % ao ano, média das últimas 24 horas.',tip_day:'O mesmo em dólares: por dia, para US$ 1.000 em cada perna, antes dos custos.',
+ tip_payback:'Dias de funding para pagar o custo medido de abrir e fechar US$ 1.000.',tip_open:'Horas em que a diferença manteve a mesma direção acima de 15% ao ano. Mais tempo = mais confiável.',
+ trade_l:'comprar Phoenix · vender {v}',trade_s:'vender Phoenix · comprar {v}',opp:'✓ oportunidade',turb:'⚠ turbulência',
+ c_phx:'Funding Phoenix',tip_phx:'Funding na Phoenix, % ao ano. Negativo = vendidos pagam comprados.',c_hedge:'Proteção',tip_hedge:'Funding na corretora de proteção escolhida, % ao ano.',
+ c_gap:'Diferença agora',tip_gap:'Funding da Phoenix menos a mediana de Binance e Hyperliquid, % ao ano.',c_c1:'Custo US$ 1k',tip_c1:'Ida e volta medida para US$ 1.000 em cada perna.',
+ c_c5:'Custo US$ 5k',tip_c5:'Ida e volta medida para US$ 5.000 em cada perna.',c_oi:'Posições Phoenix',tip_oi:'Posições abertas na Phoenix: o tamanho do mercado. Limita o tamanho da operação.',
+ thin:'raso demais',c_every:'Paga a cada',tip_every:'Intervalo de funding do contrato de proteção.',c_nv:'Corretoras',tip_nv:'Corretoras de proteção onde a CoinGecko lista a moeda.',
+ c_hoi:'Posições proteção',tip_hoi:'Posições abertas no contrato de proteção.',c_hvol:'Volume 24h proteção',tip_hvol:'Volume de 24h do contrato de proteção.',
+ c_hspr:'Spread proteção',tip_hspr:'Diferença entre compra e venda no contrato de proteção (entra no custo).',c_up:'Profundidade +2%',c_down:'Profundidade −2%',tip_depth:'Dólares para mover o preço à vista 2% nos cinco mercados à vista mais profundos (CoinGecko).',
+ none_now:'Nenhuma agora.',no_cand:'Nenhum candidato com custo medido ainda.',
+ paper_h:'Carteira simulada de carry (sem dinheiro de verdade)',
+ paper_note:'Cada oportunidade abre US$ {n} em cada perna: Phoenix e a corretora de proteção que a CoinGecko aponta como melhor naquela hora. Paga o custo medido (metade na entrada, metade na saída), recebe o funding a cada hora com as taxas reais das duas corretoras, marca as duas pernas a mercado e sai quando o par rende menos de {x}%/ano por {h} horas seguidas (ou depois de {d} dias). ',
+ paper_since:'Rodando desde {t} UTC.',paper_wait:'Começa com a primeira oportunidade.',
+ p_open:'Posições abertas',p_closed:'Operações fechadas',p_win:'Vencedoras',p_real:'Resultado realizado',p_unreal:'Resultado em aberto',of:'de',
+ open_h:'Abertas',closed_h:'Fechadas',no_open:'Nenhuma posição aberta.',no_closed:'Nenhuma operação fechada ainda.',
+ c_side:'Lado Phoenix',long:'Comprado',short:'Vendido',c_opened:'Aberta em',c_hours:'Horas',c_carry:'Par rende agora',c_fund:'Funding',c_drift:'Diferença de preço',c_costs:'Custos',c_netnow:'Líquido se fechar agora',c_net:'Líquido',c_exit:'Saída',
+ tip_drift:'Lucro ou prejuízo das duas pernas se afastando no preço.',
+ hist_h:'Quanto tempo as diferenças duram?',hist_note:'Diferença de funding por hora (% ao ano) das seis maiores. Uma diferença que mantém o sinal por dias é operável; uma que vira a cada poucas horas, não.',
+ need2:'Precisa de duas horas de dados.',nodata:'Sem dados ainda.',
+ turb_h:'Alerta de turbulência',turb_note:'Quando o volume por hora de um mercado chega a {t}× a mediana de 7 dias, um movimento de {m}%+ em {h}h veio em {a}% das vezes, contra {b}% em horas parecidas ({s}, {n} picos). Avisa de um movimento grande, não da direção.',
+ c_vr:'Volume da última hora vs mediana de 7 dias',calm:'calmo',no_liquid:'Nenhum mercado líquido medido ainda.',
+ dom_h:'Dominância do Bitcoin desde 2013',dom_note:'Valor de mercado do BTC como fatia de todo o mercado cripto (CoinGecko). Só contexto: testada como sinal para altcoins, não se sustentou depois de 2021.',
+ all_h:'Todos os mercados da Phoenix',c_class:'Classe',c_basis:'Basis',c_vol:'Volume 24h',
+ how_h:'Como os números são feitos',
+ how:['O funding exato da Phoenix, Binance e Hyperliquid vem das APIs delas. Para Bybit, OKX, Bitget, Gate, MEXC e KuCoin a taxa vem da CoinGecko e o intervalo de cada corretora: comparado com as taxas das próprias corretoras, o erro mediano é menor que 0,6% ao ano.',
+  'As moedas são ligadas entre corretoras pelo identificador da CoinGecko (Phoenix kBONK, Binance 1000BONKUSDT e OKX BONK-USDT-SWAP são todas "bonk").',
+  'Uma <b>oportunidade</b> precisa de diferença de pelo menos {g}% ao ano na mesma direção por {h}+ horas, pagando o custo de US$ 1k em até {d} dias na média de 24h, com pelo menos US$ {oi} em posições abertas na Phoenix.',
+  'Ainda não modelado: garantia em duas corretoras, risco de liquidação de uma perna num movimento brusco, custos de saque e transferência. Isto é um radar, não recomendação.'],
+ foot:'Dados: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivativos, mercado global, onchain Solana) · APIs públicas da Phoenix, Binance e Hyperliquid · federalreserve.gov · FRED. Atualizado a cada hora. Última atualização {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Código</a>'}};
+
+let L=new URLSearchParams(location.search).get('lang')||localStorage.getItem('radar-lang')||'en';if(!T[L])L='en';
+const tr=(k,v)=>{let s=T[L][k]??T.en[k]??k;for(const x in v||{})s=s.split('{'+x+'}').join(v[x]);return s};
+const LOC=()=>L==='pt'?'pt-BR':'en-US';
+const SVG_TAGS=new Set(['svg','g','line','path','rect','circle','text']);
+function el(tag,attrs,parent,text){const e=SVG_TAGS.has(tag)?document.createElementNS('http://www.w3.org/2000/svg',tag):document.createElement(tag);
+ for(const k in attrs||{})e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;if(parent)parent.appendChild(e);return e}
+const num=(v,d=1)=>v==null?'—':(+v).toLocaleString(LOC(),{minimumFractionDigits:d,maximumFractionDigits:d});
+const apr=v=>v==null?{text:'—',cls:'muted'}:{text:(v>0?'+':'')+num(v,1)+'%',cls:v>0.05?'pos':v<-0.05?'neg':''};
+const usd=v=>v==null?'—':(L==='pt'?'US$ ':'$')+Math.round(+v).toLocaleString(LOC());
+const money=v=>v==null?'—':{text:(v>=0?'+':'−')+(L==='pt'?'US$ ':'$')+num(Math.abs(v),2),cls:v>0.005?'pos':v<-0.005?'neg':''};
+const perDay=c=>c==null?null:1000*c/100/365;
+const hrs=h=>h?h+' '+tr('h'):'—';
+function niceTicks(a,b,n){const span=b-a,raw=span/n,mag=10**Math.floor(Math.log10(raw||1)),f=raw/mag;
+ const step=(f<1.5?1:f<3?2:f<7?5:10)*mag,out=[];for(let v=Math.ceil(a/step)*step;v<=b+1e-9;v+=step)out.push(+v.toFixed(10));return out}
+const tip=document.getElementById('tip');
+function showTip(ev,nodes){tip.replaceChildren(...nodes);tip.style.display='block';tip.style.left=Math.min(ev.clientX+14,innerWidth-330)+'px';tip.style.top=(ev.clientY+14)+'px'}
+function table(id,rows,cols,empty){const host=document.getElementById(id);host.replaceChildren();if(!rows.length){el('p',{class:'empty'},host,empty||tr('none_now'));return}
+ const t=el('table',{},host),h=el('tr',{},el('thead',{},t));
+ for(const c of cols){const th=el('th',c[2]?{'data-tip':c[2]}:{},h,c[0]);if(c[2]){th.addEventListener('pointermove',e=>showTip(e,[document.createTextNode(c[2])]));th.addEventListener('pointerleave',()=>tip.style.display='none')}}
+ const b=el('tbody',{},t);
+ for(const r of rows){const tr_=el('tr',{},b);for(const c of cols){const v=c[1](r);const td=el('td',{},tr_);
+  if(v&&v.parts){for(const p of v.parts){if(p.badge)el('span',{class:'badge '+p.badge},td,p.text);else td.appendChild(document.createTextNode(p.text))}}
+  else if(v&&v.badge){el('span',{class:'badge '+v.badge},td,v.text)}else{td.textContent=(v&&v.text!==undefined)?v.text:v;if(v&&v.cls)td.className=v.cls}}}}
+function lineChart(host,pts,opts){if(pts.length<2){el('p',{class:'empty'},host,tr('need2'));return}
+ const W=opts.w||520,H=opts.h||170,m={l:52,r:10,t:8,b:22};const xs=pts.map(p=>new Date(p[0].replace(' ','T')+(p[0].length>10?'Z':'T00:00:00Z')).getTime());
+ const ys=pts.map(p=>p[1]);let y0=Math.min(...ys,opts.zero?0:Infinity),y1=Math.max(...ys,opts.zero?0:-Infinity);const pad=(y1-y0)*0.1||1;y0-=pad;y1+=pad;
+ const X=t=>m.l+(t-xs[0])/(xs[xs.length-1]-xs[0]||1)*(W-m.l-m.r),Y=v=>m.t+(1-(v-y0)/(y1-y0))*(H-m.t-m.b);
+ const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':opts.label},host);const g=el('g',{class:'grid axis'},svg);
+ for(const v of niceTicks(y0,y1,4)){el('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v)},g);el('text',{x:m.l-6,y:Y(v)+4,'text-anchor':'end'},g,(opts.pre||'')+v.toLocaleString(LOC())+(opts.unit||''))}
+ const fmt=t=>new Date(t).toLocaleString(LOC(),opts.long?{year:'numeric',timeZone:'UTC'}:{month:'short',day:'numeric',hour:'2-digit',hourCycle:'h23',timeZone:'UTC'});
+ const n=Math.min(4,xs.length-1),seen=new Set();for(let i=0;i<=n;i++){const t=xs[0]+(xs[xs.length-1]-xs[0])*i/n,lab=fmt(t)+(opts.long?'':'h');
+  if(seen.has(lab))continue;seen.add(lab);el('text',{x:X(t),y:H-5,'text-anchor':i==0?'start':i==n?'end':'middle'},g,lab)}
+ if(opts.zero&&y0<0&&y1>0)el('line',{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),stroke:'var(--marker)','stroke-dasharray':'3 4'},svg);
+ el('path',{d:pts.map((p,i)=>(i?'L':'M')+X(xs[i]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(''),fill:'none',stroke:'var(--series-1)','stroke-width':2,'stroke-linejoin':'round'},svg);
+ const hair=el('line',{y1:m.t,y2:H-m.b,stroke:'var(--marker)',visibility:'hidden'},svg);
+ const dot=el('circle',{r:4,fill:'var(--series-1)',stroke:'var(--surface-1)','stroke-width':2,visibility:'hidden'},svg);
+ svg.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect();const x=(ev.clientX-r.left)/r.width*W;let lo=0,hi=xs.length-1;
+  const t=xs[0]+(x-m.l)/(W-m.l-m.r)*(xs[xs.length-1]-xs[0]);while(hi-lo>1){const mid=(lo+hi)>>1;if(xs[mid]<t)lo=mid;else hi=mid}
+  const i=Math.abs(xs[lo]-t)<Math.abs(xs[hi]-t)?lo:hi;hair.setAttribute('x1',X(xs[i]));hair.setAttribute('x2',X(xs[i]));hair.setAttribute('visibility','visible');
+  dot.setAttribute('cx',X(xs[i]));dot.setAttribute('cy',Y(pts[i][1]));dot.setAttribute('visibility','visible');
+  const b=document.createElement('b');b.textContent=(opts.pre||'')+(opts.sign&&pts[i][1]>0?'+':'')+num(pts[i][1],opts.dec??1)+(opts.unit||'');
+  const s=document.createElement('div');s.textContent=pts[i][0]+(opts.long?'':' UTC');s.style.color='var(--text-secondary)';showTip(ev,[b,s])});
+ svg.addEventListener('pointerleave',()=>{hair.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');tip.style.display='none'})}
+
+const R=D.rules,opps=D.markets.filter(r=>r.opportunity),turbs=D.markets.filter(r=>r.turbulence);
+const ranked=D.markets.filter(r=>r.hedge_venue&&r.carry_avg24!=null&&r.payback_days!=null&&(r.oi_usd||0)>=R.min_oi).sort((a,b)=>(b.opportunity-a.opportunity)||(b.carry_avg24-a.carry_avg24));
+const tradeTxt=r=>r.hedge_venue?tr(r.side==='Long Phoenix'?'trade_l':'trade_s',{v:r.hedge_venue}):'—';
+const status=r=>r.opportunity?{badge:'b-opp',text:tr('opp')}:r.turbulence?{badge:'b-turb',text:tr('turb')}:null;
+
+function render(){
+ document.documentElement.lang=L;
+ for(const b of ['en','pt'])document.getElementById('b-'+b).setAttribute('aria-pressed',String(b===L));
+ for(const e of document.querySelectorAll('[data-i18n]'))e.innerHTML=tr(e.dataset.i18n);
+ // hero
+ const best=ranked[0],hero=document.getElementById('hero'),hw=document.getElementById('hero-warn');
+ if(best){hero.innerHTML=tr(best.side==='Long Phoenix'?'hero':'hero_s',{sym:best.symbol,venue:best.hedge_venue||'—',apr:num(best.carry_avg24,0),
+   day:num(perDay(best.carry_avg24),2),cost:num(best.cost_1k,2),pb:num(best.payback_days,1),h:best.hours_open});
+  hw.textContent=best.opportunity?tr('hero_ok'):tr('hero_wait',{n:R.min_hours})}else{hero.textContent=tr('hero_none');hw.textContent=''}
+ // tiles
+ const ti=document.getElementById('tiles');ti.replaceChildren();const g=D.global_now||{};
+ for(const [k,v] of [['t_markets',D.markets.length],['t_hours',D.hours],['t_opps',opps.length],['t_turb',turbs.length],['t_dom',g.btc_dominance!=null?num(g.btc_dominance,1)+'%':'—']]){
+  const d=el('div',{class:'tile'},ti);el('div',{class:'k'},d,tr(k));el('div',{class:'v'},d,String(v))}
+ // macro
+ {const M=D.macro,host=document.getElementById('fed');host.replaceChildren();const card=document.getElementById('fed-card');card.classList.remove('soon');
+  const fmt=t=>new Date(t).toLocaleString(LOC(),{weekday:'short',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'UTC'})+' UTC';
+  const left=t=>{const ms=new Date(t)-Date.now(),h=Math.max(0,Math.floor(ms/3.6e6)),d=Math.floor(h/24);return ms<=0?tr('now'):(d?d+' '+tr('d')+' ':'')+(h%24)+' '+tr('h')};
+  if(!M.next.length){el('p',{class:'empty'},host,tr('macro_none'))}else{
+   const n0=M.next[0],s0=M.stats[n0.event],soon=new Date(n0.time_utc)-Date.now()<48*3.6e6;if(soon)card.classList.add('soon');
+   el('div',{class:'fed-when'},host,(soon?'⚠ ':'')+tr('ev_'+n0.event)+' · '+fmt(n0.time_utc)+' · '+tr('in')+' '+left(n0.time_utc));
+   el('p',{class:'note'},host,(n0.projections?tr('macro_proj'):'')+tr('macro_note',{lbl:tr('ev_'+n0.event),x:num(s0.btc_x,1),s:Math.round(s0.btc_share*100),n:s0.n,e:num(s0.eth_x,1)})+' '+tr('macro_tail'));
+   const tb=el('div',{class:'tablewrap',id:'fed-t'},host);
+   table('fed-t',M.next.slice(0,8).map(e=>({e,s:M.stats[e.event]})),[[tr('c_release'),r=>tr('ev_'+r.e.event)],[tr('c_when'),r=>fmt(r.e.time_utc)],[tr('c_in'),r=>left(r.e.time_utc)],
+    [tr('c_btc1'),r=>num(r.s.btc_x,1)+'×'],[tr('c_above'),r=>Math.round(r.s.btc_share*100)+'%'],[tr('c_eth1'),r=>num(r.s.eth_x,1)+'×']]);
+   el('p',{class:'note'},host,tr('macro_src'))}}
+ // pairs
+ document.getElementById('pairs-note').textContent=tr('pairs_note',{h:R.min_hours,d:R.max_payback});
+ table('pairs',ranked.slice(0,12),[
+  [tr('c_market'),r=>{const s=status(r);return {parts:[{text:r.symbol},...(s?[s]:[])]}},tr('tip_market')],
+  [tr('c_trade'),tradeTxt,tr('tip_trade')],
+  [tr('c_earns'),r=>({text:'+'+num(r.carry_avg24,0)+'%',cls:'pos'}),tr('tip_earns')],
+  [tr('c_day'),r=>(L==='pt'?'US$ ':'$')+num(perDay(r.carry_avg24),2),tr('tip_day')],
+  [tr('c_payback'),r=>num(r.payback_days,1)+' '+(L==='pt'?'dias':'days'),tr('tip_payback')],
+  [tr('c_open'),r=>hrs(r.hours_open),tr('tip_open')]],tr('no_cand'));
+ const pc=v=>v==null?{text:tr('thin'),cls:'muted'}:num(v,2)+'%';
+ table('pairs-full',D.markets.filter(r=>r.carry_avg24!=null).sort((a,b)=>b.carry_avg24-a.carry_avg24).slice(0,25),[
+  [tr('c_market'),r=>r.symbol,tr('tip_market')],[tr('c_phx'),r=>apr(r.phoenix_apr),tr('tip_phx')],
+  [tr('c_hedge'),r=>r.hedge_venue?r.hedge_venue+' '+apr(r.hedge_apr).text:'—',tr('tip_hedge')],[tr('c_gap'),r=>apr(r.gap_now),tr('tip_gap')],
+  [tr('c_earns'),r=>({text:'+'+num(r.carry_avg24,1)+'%',cls:'pos'}),tr('tip_earns')],
+  [tr('c_c1'),r=>r.cost_1k==null&&r.cost_5k==null?'—':pc(r.cost_1k),tr('tip_c1')],[tr('c_c5'),r=>r.cost_1k==null&&r.cost_5k==null?'—':pc(r.cost_5k),tr('tip_c5')],
+  [tr('c_payback'),r=>r.payback_days==null?'—':num(r.payback_days,1)+' '+tr('d'),tr('tip_payback')],[tr('c_open'),r=>hrs(r.hours_open),tr('tip_open')],[tr('c_oi'),r=>usd(r.oi_usd),tr('tip_oi')]]);
+ table('hedge',D.markets.filter(r=>r.cost_1k!=null||r.cost_5k!=null).sort((a,b)=>(b.carry_avg24||0)-(a.carry_avg24||0)).slice(0,20),[
+  [tr('c_market'),r=>r.symbol],[tr('c_hedge'),r=>r.hedge_venue||'—',tr('tip_hedge')],[tr('c_every'),r=>r.hedge_interval_h?num(r.hedge_interval_h,0)+tr('h'):'—',tr('tip_every')],
+  [tr('c_nv'),r=>r.hedge_venues_n??'—',tr('tip_nv')],[tr('c_hoi'),r=>usd(r.hedge_oi_usd),tr('tip_hoi')],[tr('c_hvol'),r=>usd(r.hedge_vol24_usd),tr('tip_hvol')],
+  [tr('c_hspr'),r=>r.hedge_spread_pct==null?'—':num(r.hedge_spread_pct,3)+'%',tr('tip_hspr')],[tr('c_up'),r=>usd(r.spot_up_usd),tr('tip_depth')],[tr('c_down'),r=>usd(r.spot_down_usd),tr('tip_depth')],
+  [tr('c_oi'),r=>usd(r.oi_usd),tr('tip_oi')]],tr('no_cand'));
+ // paper
+ const P=D.paper;document.getElementById('paper-note').textContent=tr('paper_note',{n:P.notional.toLocaleString(LOC()),x:P.exit_apr,h:P.exit_h,d:P.max_days})+(P.started?tr('paper_since',{t:P.started}):tr('paper_wait'));
+ {const pt=document.getElementById('paper-tiles');pt.replaceChildren();const real=P.closed.reduce((a,c)=>a+c.pnl,0),
+  unreal=P.open.reduce((a,p)=>a+p.funding+p.price_pnl-p.entry_cost-p.exit_cost,0),wins=P.closed.filter(c=>c.pnl>0).length;
+  for(const [k,v] of [['p_open',P.open.length],['p_closed',P.closed.length],['p_win',P.closed.length?wins+' '+tr('of')+' '+P.closed.length:'—'],['p_real',money(real).text],['p_unreal',money(unreal).text]]){
+   const d=el('div',{class:'tile'},pt);el('div',{class:'k'},d,tr(k));el('div',{class:'v'},d,String(v))}}
+ const eq=document.getElementById('paper-eq');eq.replaceChildren();
+ if(P.equity.length>1)lineChart(eq,P.equity,{label:'P&L',pre:L==='pt'?'US$ ':'$',zero:true,w:1040,h:200,dec:2});
+ const side=r=>r.long_phoenix?tr('long'):tr('short');
+ table('paper-open',P.open,[[tr('c_market'),r=>r.symbol],[tr('c_side'),side],[tr('c_hedge'),r=>r.hedge_venue],[tr('c_opened'),r=>r.opened.slice(0,16).replace('T',' ')],
+  [tr('c_hours'),r=>r.hours],[tr('c_carry'),r=>apr(r.carry_now)],[tr('c_fund'),r=>money(r.funding)],[tr('c_drift'),r=>money(r.price_pnl),tr('tip_drift')],
+  [tr('c_costs'),r=>money(-(r.entry_cost+r.exit_cost))],[tr('c_netnow'),r=>money(r.funding+r.price_pnl-r.entry_cost-r.exit_cost)]],tr('no_open'));
+ table('paper-closed',P.closed,[[tr('c_market'),r=>r.symbol],[tr('c_side'),side],[tr('c_hedge'),r=>r.hedge_venue],[tr('c_hours'),r=>r.hours],
+  [tr('c_fund'),r=>money(r.funding)],[tr('c_drift'),r=>money(r.price_pnl),tr('tip_drift')],[tr('c_costs'),r=>money(-r.costs)],[tr('c_net'),r=>money(r.pnl)],[tr('c_exit'),r=>r.reason]],tr('no_closed'));
+ // history
+ const hh=document.getElementById('hist');hh.replaceChildren();
+ for(const [sym,pts] of Object.entries(D.history)){const box=el('div',{},hh);el('h3',{},box,sym);lineChart(box,pts,{label:sym,unit:'%',zero:true,sign:true})}
+ if(!Object.keys(D.history).length)el('p',{class:'empty'},hh,tr('nodata'));
+ // turbulence
+ const Tb=D.turb;document.getElementById('turb-note').textContent=tr('turb_note',{t:Tb.threshold,m:Tb.move_pct,h:Tb.horizon_h,a:Math.round(Tb.hit_after_spike*100),b:Math.round(Tb.hit_matched*100),s:Tb.sample,n:Tb.n_spikes});
+ table('turb',D.markets.filter(r=>r.vol_ratio!=null).sort((a,b)=>b.vol_ratio-a.vol_ratio),[[tr('c_market'),r=>r.symbol],[tr('c_vr'),r=>num(r.vol_ratio,2)+'×'],
+  ['',r=>r.turbulence?{badge:'b-turb',text:tr('turb')}:{text:tr('calm'),cls:'muted'}]],tr('no_liquid'));
+ const dm=document.getElementById('dom');dm.replaceChildren();lineChart(dm,D.dominance,{label:'BTC dominance',unit:'%',long:true,w:1040,h:260});
+ table('all',D.markets.slice().sort((a,b)=>a.symbol.localeCompare(b.symbol)),[[tr('c_market'),r=>r.symbol],[tr('c_class'),r=>r.asset_class||''],
+  [tr('c_phx'),r=>apr(r.phoenix_apr),tr('tip_phx')],['Binance',r=>apr(r.binance_apr)],['Hyperliquid',r=>apr(r.hyperliquid_apr)],[tr('c_gap'),r=>apr(r.gap_now),tr('tip_gap')],
+  [tr('c_basis'),r=>r.basis_pct==null?'—':num(r.basis_pct,3)+'%'],[tr('c_oi'),r=>usd(r.oi_usd),tr('tip_oi')],[tr('c_vol'),r=>usd(r.vol24_usd)]]);
+ const how=document.getElementById('how');how.replaceChildren();
+ for(const s of T[L].how){const li=el('li',{},how);li.innerHTML=s.replace('{g}',R.min_gap).replace('{h}',R.min_hours).replace('{d}',R.max_payback).replace('{oi}',R.min_oi.toLocaleString(LOC()))}
+ document.getElementById('foot').innerHTML=tr('foot',{t:D.last_hour||'—'});
+}
+for(const b of ['en','pt'])document.getElementById('b-'+b).addEventListener('click',()=>{L=b;localStorage.setItem('radar-lang',b);render()});
+render();
+</script></body></html>

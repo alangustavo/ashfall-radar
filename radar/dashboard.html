@@ -47,6 +47,8 @@ th[data-tip]{cursor:help;text-decoration:underline dotted;text-underline-offset:
 .pos{color:var(--good)}.neg{color:var(--critical)}.muted{color:var(--text-secondary)}
 .badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin-left:6px}
 .b-opp{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}
+.b-sol{background:color-mix(in srgb,var(--series-1) 15%,transparent);color:var(--series-1)}
+.chk{font-size:13px;display:inline-flex;gap:6px;align-items:center;margin:0 0 8px;cursor:pointer}
 .b-turb{background:color-mix(in srgb,var(--warning) 18%,transparent);color:var(--warning)}
 .empty{color:var(--text-secondary);font-size:13px}
 .multiples{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
@@ -86,6 +88,11 @@ a{color:var(--series-1)}
 <h3 style="margin-top:14px" data-i18n="hedge_h"></h3><p class="note" data-i18n="hedge_note"></p><div class="tablewrap" id="hedge"></div>
 </details></div>
 
+<div class="card" id="dex-card"><h2 id="dex-h"></h2><p class="note" id="dex-note"></p>
+<label class="chk"><input type="checkbox" id="dex-sol"> <span data-i18n="dex_sol"></span></label>
+<div class="tablewrap" id="dex"></div><p class="attr" id="attr-dex"></p>
+<details><summary data-i18n="dex_how_s"></summary><div id="dex-how"></div></details></div>
+
 <div class="card"><h2 data-i18n="stake_h"></h2><p class="note" data-i18n="stake_note"></p>
 <div class="tablewrap" id="stake"></div><p class="attr" id="attr-stake"></p>
 <details><summary data-i18n="howto_stake_s"></summary><div id="howto-stake-body"></div></details></div>
@@ -110,7 +117,16 @@ a{color:var(--series-1)}
 <script>
 const D=__DATA__;
 const T={
-en:{ story:'<b>Why “Ashfall”?</b> Twelve million years ago, ash from a volcano 1,600 km away buried a crowded waterhole in Nebraska and kept every animal in its layers. Crypto has the same two dangers: shocks from far away (since 2022 a Fed decision moves bitcoin 2–3× its usual) and crowds on one side of a small market. <b>The Radar watches the volcano and the crowd</b>, so you can be paid by the crowd instead of standing in it. <a href="https://alangustavo.github.io/ashfall/">Ashfall</a>, our paper trader, keeps every hour as a layer you can dig into.',
+en:{ dex_h:'No account needed: pairs across {n} decentralised exchanges',
+ dex_note:'Same trade, but both legs on DEXes: a wallet is enough, no sign-up anywhere. For every coin listed on two or more of {list}, the Radar goes long where funding is lowest and short where it is highest. Each leg needs ${oi} of open interest. Costs: both spreads plus {fee}% taker per side on each leg.',
+ dex_sol:'Only pairs fully on Solana (Phoenix, Pacifica)',dex_none:'No pair above 15% a year right now.',dex_none_sol:'No Solana-only pair above 15% a year right now. Phoenix and Pacifica list few of the same coins with enough size.',
+ c_coin:'Coin',c_long:'Long on',c_short:'Short on',c_nvx:'DEXes',tip_long:'Venue with the lowest funding: as a long you pay the least (or are paid).',tip_short:'Venue with the highest funding: as a short you receive it.',
+ tip_nvx:'How many of the DEXes followed list this coin with enough open interest.',tip_open_dex:'Hours in a row this exact pair (same coin, same two venues) has been above 15% a year.',
+ attr_dex:'Coin matching across venues, open interest and spreads: data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>. Funding: each DEX\'s own public API (checked against CoinGecko in research/validate_dex.py).',
+ dex_how_s:'How to do it, and what is left out',
+ dex_how:['Open a wallet on each chain (most use USDC; Solana venues use a Solana wallet such as Phantom).','Deposit the same amount of USDC on both venues. Moving USDC between chains costs a bridge fee, not included above.','Buy the coin on the “Long on” venue and sell (short) the same dollar amount on the “Short on” venue, at the same time, with low leverage (2× or less).','Keep both open while the pair stays in this table; close both together when it drops out.','Left out on purpose: GMX (pool-based, borrow fee on top of funding), Variational (quotes, not an order book), edgeX (rates could not be checked), ApeX (no bulk data).'],
+ c_dexalt:'Best DEX hedge',tip_dexalt:'Same pair with the other leg on a DEX instead: what it earns a year (24h average).',
+ story:'<b>Why “Ashfall”?</b> Twelve million years ago, ash from a volcano 1,600 km away buried a crowded waterhole in Nebraska and kept every animal in its layers. Crypto has the same two dangers: shocks from far away (since 2022 a Fed decision moves bitcoin 2–3× its usual) and crowds on one side of a small market. <b>The Radar watches the volcano and the crowd</b>, so you can be paid by the crowd instead of standing in it. <a href="https://alangustavo.github.io/ashfall/">Ashfall</a>, our paper trader, keeps every hour as a layer you can dig into.',
  sv_volcano:'the distant volcano: Fed and US inflation',sv_crowd:'the crowded waterhole: everyone on one side',sv_radar:'Radar',sv_layers:'Ashfall: every hour kept as a layer',
  cgline:'Market data provided by <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · on-chain Solana data provided by <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
  cg_h:'What the CoinGecko API does here',cg_note:'Phoenix shows the gap. CoinGecko data answers the rest: where to put the other side, whether it can take the size, what staking pays, and where to swap on Solana. Updated every hour.',
@@ -202,7 +218,16 @@ en:{ story:'<b>Why “Ashfall”?</b> Twelve million years ago, ash from a volca
   'An <b>opportunity</b> needs a gap of at least {g}% a year in the same direction for {h}+ hours, repaying the $1k round-trip cost within {d} days at its 24h average, with at least ${oi} open interest on Phoenix.',
   'Not modelled yet: margin on two venues, liquidation risk of one leg in a sharp move, withdrawal and transfer costs. This is a radar, not advice.'],
  foot:'Data: <a href="https://www.coingecko.com/en/api">CoinGecko</a> (derivatives, global market, Solana onchain) · Phoenix, Binance and Hyperliquid public APIs · federalreserve.gov · FRED. Updated hourly. Last update {t} UTC · <a href="https://github.com/alangustavo/ashfall-radar">Source</a>'},
-pt:{ story:'<b>Por que “Ashfall”?</b> Há 12 milhões de anos, a cinza de um vulcão a 1.600 km soterrou um poço d\'água lotado em Nebraska e guardou cada animal em suas camadas. A cripto tem os mesmos dois perigos: choques que vêm de longe (desde 2022 uma decisão do FED mexe o bitcoin 2 a 3 vezes o normal) e multidões de um lado só num mercado pequeno. <b>O Radar vigia o vulcão e a multidão</b>, para você ser pago pela multidão em vez de ficar no meio dela. O <a href="https://alangustavo.github.io/ashfall/">Ashfall</a>, nosso trader simulado, guarda cada hora como uma camada que dá para escavar.',
+pt:{ dex_h:'Sem cadastro: pares entre {n} corretoras descentralizadas',
+ dex_note:'A mesma operação, mas com as duas pernas em DEX: basta uma carteira, sem cadastro em lugar nenhum. Para cada moeda listada em duas ou mais de {list}, o Radar compra onde o funding é mais baixo e vende onde é mais alto. Cada perna precisa de US$ {oi} em posições abertas. Custos: os dois spreads mais {fee}% de taxa por lado em cada perna.',
+ dex_sol:'Só pares 100% na Solana (Phoenix, Pacifica)',dex_none:'Nenhum par acima de 15% ao ano agora.',dex_none_sol:'Nenhum par só na Solana acima de 15% ao ano agora. Phoenix e Pacifica têm poucas moedas em comum com tamanho suficiente.',
+ c_coin:'Moeda',c_long:'Comprar na',c_short:'Vender na',c_nvx:'DEX',tip_long:'Corretora com o funding mais baixo: comprado, você paga menos (ou recebe).',tip_short:'Corretora com o funding mais alto: vendido, você recebe.',
+ tip_nvx:'Em quantas das DEX acompanhadas essa moeda tem posições abertas suficientes.',tip_open_dex:'Horas seguidas em que este par exato (mesma moeda, mesmas duas corretoras) ficou acima de 15% ao ano.',
+ attr_dex:'Ligação das moedas entre corretoras, posições abertas e spreads: dados fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a>. Funding: API pública de cada DEX (conferida contra a CoinGecko em research/validate_dex.py).',
+ dex_how_s:'Como fazer, e o que ficou de fora',
+ dex_how:['Tenha uma carteira em cada rede (quase todas usam USDC; as da Solana usam uma carteira Solana como a Phantom).','Deposite o mesmo valor em USDC nas duas corretoras. Passar USDC de uma rede para outra cobra uma taxa de ponte, que não está na conta acima.','Compre a moeda na corretora “Comprar na” e venda (short) o mesmo valor em dólares na “Vender na”, ao mesmo tempo, com alavancagem baixa (2× ou menos).','Mantenha as duas abertas enquanto o par estiver nesta tabela; feche as duas juntas quando ele sair.','Ficaram de fora de propósito: GMX (funciona por pool, cobra taxa de empréstimo além do funding), Variational (cotações, não livro de ofertas), edgeX (não deu para conferir as taxas), ApeX (sem dados em lote).'],
+ c_dexalt:'Melhor proteção em DEX',tip_dexalt:'O mesmo par com a outra perna numa DEX: quanto rende ao ano (média de 24h).',
+ story:'<b>Por que “Ashfall”?</b> Há 12 milhões de anos, a cinza de um vulcão a 1.600 km soterrou um poço d\'água lotado em Nebraska e guardou cada animal em suas camadas. A cripto tem os mesmos dois perigos: choques que vêm de longe (desde 2022 uma decisão do FED mexe o bitcoin 2 a 3 vezes o normal) e multidões de um lado só num mercado pequeno. <b>O Radar vigia o vulcão e a multidão</b>, para você ser pago pela multidão em vez de ficar no meio dela. O <a href="https://alangustavo.github.io/ashfall/">Ashfall</a>, nosso trader simulado, guarda cada hora como uma camada que dá para escavar.',
  sv_volcano:'o vulcão distante: FED e inflação americana',sv_crowd:'o poço lotado: todo mundo do mesmo lado',sv_radar:'Radar',sv_layers:'Ashfall: cada hora guardada como camada',
  cgline:'Dados de mercado fornecidos pela <a href="https://www.coingecko.com/en/api?utm_source=ashfall-radar&utm_medium=referral">CoinGecko</a> · dados onchain da Solana fornecidos pelo <a href="https://www.geckoterminal.com?utm_source=ashfall-radar&utm_medium=referral">GeckoTerminal</a>',
  cg_h:'O que a API da CoinGecko faz aqui',cg_note:'A Phoenix mostra a diferença. Os dados da CoinGecko respondem o resto: onde fazer o outro lado, se ele aguenta o tamanho, quanto o staking paga e onde trocar na Solana. Atualizado a cada hora.',
@@ -387,6 +412,19 @@ function render(){
     d100:num(d1/10,2),d1000:num(d1,2),cost:num(c,2),pb100:num((100*c/100+fee)/(d1/10),1),pb1000:num((1000*c/100+fee)/d1,1)};
    const ol=el('ol',{class:'steps'},host);for(const st of T[L].how_pair){const li=el('li',{},ol);li.innerHTML=st.replace(/\{(\w+)\}/g,(m,k)=>v[k]??m)}
    el('p',{class:'note'},host,tr('how_h')+': '+T[L].how[3].replace(/<[^>]+>/g,''))}}
+ // onchain-only pairs across DEXes
+ {const X=D.dex||{pairs:[],venues:[]},sol=document.getElementById('dex-sol').checked;
+  document.getElementById('dex-h').textContent=tr('dex_h',{n:X.venues.length});
+  document.getElementById('dex-note').textContent=tr('dex_note',{list:X.venues.map(v=>v.name).join(', '),oi:(X.min_oi||0).toLocaleString(LOC()),fee:num(X.taker||0.05,2)});
+  const P=X.pairs.filter(p=>!sol||p.solana);
+  table('dex',P,[[tr('c_coin'),r=>({parts:[{text:r.symbol.replace(/[-_](PERP|USDT|USDC|USD).*$/,'')},...(r.solana?[{badge:'b-sol',text:'100% Solana'}]:[])]})],
+   [tr('c_long'),r=>r.long_venue,tr('tip_long')],[tr('c_short'),r=>r.short_venue,tr('tip_short')],
+   [tr('c_earns'),r=>({text:'+'+num(r.carry_avg,0)+'%',cls:'pos'}),tr('tip_earns')],
+   [tr('c_day'),r=>(L==='pt'?'US$ ':'$')+num(perDay(r.carry_avg),2),tr('tip_day')],
+   [tr('c_payback'),r=>r.payback_days==null?'—':num(r.payback_days,1)+' '+tr('d'),tr('tip_payback')],
+   [tr('c_open'),r=>hrs(r.hours_open),tr('tip_open_dex')],[tr('c_nvx'),r=>r.venues_n,tr('tip_nvx')]],tr(sol?'dex_none_sol':'dex_none'));
+  document.getElementById('attr-dex').innerHTML=tr('attr_dex');
+  const h=document.getElementById('dex-how');h.replaceChildren();const ol=el('ol',{class:'steps'},h);for(const st of T[L].dex_how)el('li',{},ol,st)}
  // stake + short
  {const S=D.stake||[];
   table('stake',S,[[tr('c_token'),r=>r.label,tr('tip_token')],[tr('c_stk'),r=>({text:'+'+num(r.staking_apy,1)+'%',cls:'pos'}),tr('tip_stk')],
@@ -413,7 +451,8 @@ function render(){
   [tr('c_hedge'),r=>r.hedge_venue?r.hedge_venue+' '+apr(r.hedge_apr).text:'—',tr('tip_hedge')],[tr('c_gap'),r=>apr(r.gap_now),tr('tip_gap')],
   [tr('c_earns'),r=>({text:'+'+num(r.carry_avg24,1)+'%',cls:'pos'}),tr('tip_earns')],
   [tr('c_c1'),r=>r.cost_1k==null&&r.cost_5k==null?'—':pc(r.cost_1k),tr('tip_c1')],[tr('c_c5'),r=>r.cost_1k==null&&r.cost_5k==null?'—':pc(r.cost_5k),tr('tip_c5')],
-  [tr('c_payback'),r=>r.payback_days==null?'—':num(r.payback_days,1)+' '+tr('d'),tr('tip_payback')],[tr('c_open'),r=>hrs(r.hours_open),tr('tip_open')],[tr('c_oi'),r=>usd(r.oi_usd),tr('tip_oi')]]);
+  [tr('c_payback'),r=>r.payback_days==null?'—':num(r.payback_days,1)+' '+tr('d'),tr('tip_payback')],[tr('c_open'),r=>hrs(r.hours_open),tr('tip_open')],
+  [tr('c_dexalt'),r=>r.dex_venue&&r.dex_carry_avg24!=null?r.dex_venue+' +'+num(r.dex_carry_avg24,0)+'%':'—',tr('tip_dexalt')],[tr('c_oi'),r=>usd(r.oi_usd),tr('tip_oi')]]);
  table('hedge',D.markets.filter(r=>r.cost_1k!=null||r.cost_5k!=null).sort((a,b)=>(b.carry_avg24||0)-(a.carry_avg24||0)).slice(0,20),[
   [tr('c_market'),r=>r.symbol],[tr('c_hedge'),r=>r.hedge_venue||'—',tr('tip_hedge')],[tr('c_every'),r=>r.hedge_interval_h?num(r.hedge_interval_h,0)+tr('h'):'—',tr('tip_every')],
   [tr('c_nv'),r=>r.hedge_venues_n??'—',tr('tip_nv')],[tr('c_hoi'),r=>usd(r.hedge_oi_usd),tr('tip_hoi')],[tr('c_hvol'),r=>usd(r.hedge_vol24_usd),tr('tip_hvol')],
@@ -450,5 +489,6 @@ function render(){
  document.getElementById('foot').innerHTML=tr('foot',{t:D.last_hour||'—'});
 }
 for(const b of ['en','pt'])document.getElementById('b-'+b).addEventListener('click',()=>{L=b;localStorage.setItem('radar-lang',b);render()});
+document.getElementById('dex-sol').addEventListener('change',render);
 render();
 </script></body></html>

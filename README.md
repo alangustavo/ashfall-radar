@@ -55,6 +55,12 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
   prices alone (the slope of the token's value in SOL or ETH over 60 days); on 8 Dec 2026 that gave JitoSOL
   4.89% vs 5.00% from Jito's API and mSOL 5.42% vs 5.21% from Marinade's. With the short on Phoenix the whole
   trade stays on Solana.
+- **No account needed: pairs across 9 DEXes.** Not only Phoenix: for every coin listed on two or more of
+  Hyperliquid, Aster, Lighter, Pacifica, Extended, Paradex, dYdX, Orderly and Phoenix (each leg with $100k+ open
+  interest), the radar goes long where funding is lowest and short where it is highest. Coingecko matches the
+  coin across venues and gives open interest and spread; the funding is each DEX's own exact rate. Every hour the
+  best pair per coin is saved, so the dashboard shows how long each pair has stayed open. Pairs fully on Solana
+  (Phoenix + Pacifica) are marked. Phoenix pairs also show their best DEX-only hedge.
 - **How to do it**: each trade has a step-by-step guide with today's numbers, for $100 and for $1,000
   (fixed transfer fees matter at $100).
 
@@ -82,6 +88,9 @@ After each snapshot it rebuilds a static dashboard and pushes it to the `gh-page
 - `/onchain/networks/solana/...` (pools, trades, OHLCV, top holders): the onchain research below.
 
 ## How Solana is used
+
+- Two of the DEXes in the onchain-only scanner are Solana perp venues (Phoenix and Pacifica); pairs with both
+  legs on them are flagged "100% Solana".
 
 - Every market the radar prices is a **Phoenix perpetual on Solana**; its order book is walked live to measure entry cost.
 - **Stake + short** runs entirely on Solana when the short is on Phoenix: a Solana liquid staking token
@@ -125,6 +134,27 @@ coins listed on Phoenix):
 
 Good enough to choose a venue everywhere except Hyperliquid (hourly funding makes the rounding step 8.8%/yr), so
 Binance and Hyperliquid use their exact rates, which the radar already fetches.
+
+### The DEXes: chosen, checked, and left out
+
+A DEX is used as a leg when it has an order book, a public API with the exact funding rate and interval, and open
+interest on Coingecko. `research/validate_dex.py` (7 Dec 2026) maps each Coingecko contract to the venue's own
+symbol and checks that the venue's rate rounds to Coingecko's value:
+
+| DEX | Chain | Coingecko perps | Matched to venue API | Same as Coingecko | Interval |
+|---|---|---|---|---|---|
+| Aster | BNB Chain | 602 | 602 | 488 | 4h (most) |
+| Lighter | Ethereum zk rollup | 200 | 198 | 158 | 1h |
+| Pacifica | Solana | 80 | 77 | 77 | 1h |
+| Extended | Starknet | 325 | 324 | 316 | 1h |
+| Paradex | Starknet | 67 | 60 | 54 | 8h |
+| dYdX | dYdX Chain | 57 | 47 | 46 | 1h |
+| Orderly | EVM chains | 137 | 128 | 95 | 8h (some 4h) |
+
+The rest differ by a few hundredths of a percent: the rates move between Coingecko's snapshot and ours. Because
+Coingecko rounds to 3 decimals (8.8%/yr on an hourly venue), the radar uses each DEX's own rate.
+Left out on purpose: GMX (pool-based, borrow fee on top of funding), Variational (request-for-quote), edgeX
+(its public API answers with the web site), ApeX (no bulk market data).
 
 ## Research: can onchain "whale" volume anticipate big moves?
 

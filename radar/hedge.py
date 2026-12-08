@@ -12,7 +12,7 @@ largest spot markets, for the hedge-with-spot or "I already hold the coin" route
 import logging
 import time
 
-from . import coingecko
+from . import coingecko, dex
 from .config import HOURS_PER_YEAR
 from .http import get_json
 
@@ -23,6 +23,8 @@ VENUES = {
     'binance_futures': 'Binance', 'bybit': 'Bybit', 'okex_swap': 'OKX', 'bitget_futures': 'Bitget',
     'gate_futures': 'Gate', 'hyperliquid': 'Hyperliquid', 'mxc_futures': 'MEXC', 'kumex': 'KuCoin',
 }
+# Coingecko gives some venues' 1,000-unit contracts their own id; funding is per dollar, so they are the same trade
+ALIASES = {'1000bonk': 'bonk', '1000shib': 'shiba-inu'}
 MIN_HEDGE_OI_USD = 250_000      # a hedge venue must have real depth in that contract
 TAKER = 0.0005
 
@@ -62,11 +64,14 @@ def funding_intervals_h():
 
 
 def venue_quotes():
-    """coin_id -> list of hedge quotes, one per venue (the largest USD(T) perp of that coin there)."""
+    """coin_id -> list of hedge quotes, one per venue (the largest USD(T) perp of that coin there).
+    Centralised venues: Coingecko funding / the venue's interval. DEXes: the venue's own exact rate (dex.py)."""
     intervals = funding_intervals_h()
+    rates = dex.native_rates()
     by_coin = {}
-    for v, name in VENUES.items():
-        if v not in intervals:
+    for v, name in {**VENUES, **{k: n for k, (n, _) in dex.DEXES.items()}}.items():
+        onchain = v in dex.DEXES
+        if v not in intervals and v not in rates:
             continue
         try:
             tickers = coingecko.perp_tickers(v)
@@ -75,20 +80,26 @@ def venue_quotes():
             continue
         best = {}
         for sym, t in tickers.items():
-            cid = t.get('coin_id')
+            cid = ALIASES.get(t.get('coin_id'), t.get('coin_id'))
             if not cid or t.get('funding_rate') is None or t.get('target') not in ('USDT', 'USD', 'USDC'):
                 continue
             if t.get('expired_at'):
                 continue
-            ih = 1.0 if v == 'hyperliquid' else intervals[v].get(_native_symbol(v, sym))
-            if not ih:
-                continue
+            if v in rates:                           # DEX: exact rate and interval from the venue itself
+                ex = dex.exact_apr(v, sym, rates)
+                if ex is None:
+                    continue
+                apr, ih, step = ex[0], ex[1], 0.0
+            else:
+                ih = 1.0 if v == 'hyperliquid' else intervals[v].get(_native_symbol(v, sym))
+                if not ih:
+                    continue
+                apr, step = float(t['funding_rate']) / ih * HOURS_PER_YEAR, 0.001 / ih * HOURS_PER_YEAR
             oi = float(t.get('open_interest_usd') or 0)
             if cid in best and best[cid]['oi_usd'] >= oi:
                 continue
-            best[cid] = dict(venue=name, symbol=sym, interval_h=ih,
-                             apr=float(t['funding_rate']) / ih * HOURS_PER_YEAR,
-                             apr_step=0.001 / ih * HOURS_PER_YEAR,
+            best[cid] = dict(venue=name, symbol=sym, interval_h=ih, apr=apr, apr_step=step,
+                             onchain=onchain, chain=dex.DEXES[v][1] if onchain else None,
                              oi_usd=oi, vol24_usd=float((t.get('converted_volume') or {}).get('usd') or 0),
                              spread_pct=float(t.get('bid_ask_spread') or 0) * 100,
                              last=float(t.get('last') or 0) or None)
@@ -98,10 +109,10 @@ def venue_quotes():
     return by_coin
 
 
-def best_hedge(quotes, phoenix_apr, long_phoenix):
+def best_hedge(quotes, phoenix_apr, long_phoenix, onchain_only=False):
     """Best venue for the other leg. Long Phoenix -> short hedge: earn phoenix receipts + hedge funding.
     Returns (quote, carry_apr) where carry_apr is the gross funding the pair earns a year (%)."""
-    ok = [q for q in quotes if q['oi_usd'] >= MIN_HEDGE_OI_USD]
+    ok = [q for q in quotes if q['oi_usd'] >= MIN_HEDGE_OI_USD and (q.get('onchain') or not onchain_only)]
     if not ok or phoenix_apr is None:
         return None, None
     if long_phoenix:                                  # short the hedge: want its funding as HIGH as possible

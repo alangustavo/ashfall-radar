@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import analysis, macro, paper, turbulence
+from . import analysis, dex, dexscan, macro, paper, turbulence
 from .config import DATA
 
 
@@ -40,6 +40,32 @@ def _clean(v):
     return v
 
 
+def _dex_pairs(data_dir, top=15):
+    """Latest hour's onchain pairs, each with how many hours in a row the same long/short pair has been open
+    and its average carry over those hours."""
+    f = data_dir / 'dex_pairs.csv'
+    if not f.exists():
+        return []
+    d = pd.read_csv(f, parse_dates=['hour'])
+    if not len(d):
+        return []
+    hours = sorted(d.hour.unique())
+    last = d[d.hour == hours[-1]].sort_values('carry_apr', ascending=False).head(top)
+    keyed = {h: set(zip(g.coin_id, g.long_venue, g.short_venue)) for h, g in d.groupby('hour')}
+    out = []
+    for r in last.to_dict('records'):
+        k, n = (r['coin_id'], r['long_venue'], r['short_venue']), 0
+        for h in reversed(hours):
+            if k not in keyed.get(h, ()):
+                break
+            n += 1
+        hist = d[(d.coin_id == k[0]) & (d.long_venue == k[1]) & (d.short_venue == k[2])].tail(n)
+        r.update(hours_open=n, carry_avg=float(hist.carry_apr.mean()))
+        r['payback_days'] = r['cost_pct'] / (r['carry_avg'] / 365) if r['carry_avg'] > 0 else None
+        out.append({k2: _clean(v) for k2, v in r.items() if k2 != 'hour'})
+    return out
+
+
 def build(data_dir=None, out_dir='site'):
     data_dir = Path(data_dir or DATA)
     m, g = analysis.load(data_dir)
@@ -64,6 +90,8 @@ def build(data_dir=None, out_dir='site'):
     cf = data_dir / 'cg_stats.json'
     payload['cg'] = json.loads(cf.read_text(encoding='utf-8')) if cf.exists() else {}
     payload['cg']['dominance_days'] = len(payload['dominance'])
+    payload['dex'] = dict(pairs=_dex_pairs(data_dir), venues=[dict(name=n, chain=c) for n, c in dex.DEXES.values()] +
+                          [dict(name='Phoenix', chain='Solana')], min_oi=dexscan.MIN_OI_USD, taker=dexscan.TAKER_PCT)
     book = paper.load(data_dir)
     payload['paper'] = dict(
         started=(book['started'] or '')[:16].replace('T', ' '), notional=paper.NOTIONAL,

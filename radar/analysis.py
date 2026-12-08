@@ -56,6 +56,12 @@ def summary(m):
         cost1k = c1 + hspread if pd.notna(c1) else None
         cost5k = c5 + hspread if pd.notna(c5) else None
         payback = (cost1k / (carry24 / 365)) if (cost1k is not None and carry24 and carry24 > 0) else None
+        # same with the other leg on a DEX (no account): average onchain carry over 24h, cost with that venue's spread
+        dcarry = recent.dex_carry_apr if 'dex_carry_apr' in recent else pd.Series(dtype=float)
+        dcarry24 = dcarry.mean() if dcarry.notna().any() else None
+        dspread = last.get('dex_spread_pct')
+        dcost1k = c1 + (dspread if pd.notna(dspread) else 0.0) if pd.notna(c1) else None
+        dpayback = (dcost1k / (dcarry24 / 365)) if (dcost1k is not None and dcarry24 and dcarry24 > 0) else None
         persist = _persistence(h.funding_spread_apr)
         side = None
         if pd.notna(last.funding_spread_apr):
@@ -72,6 +78,8 @@ def summary(m):
                         hedge_interval_h=last.get('hedge_interval_h'), hedge_oi_usd=last.get('hedge_oi_usd'),
                         hedge_vol24_usd=last.get('hedge_vol24_usd'), hedge_spread_pct=last.get('hedge_spread_pct'),
                         hedge_venues_n=last.get('hedge_venues_n'),
+                        dex_venue=last.get('dex_venue'), dex_apr=last.get('dex_apr'), dex_carry_avg24=dcarry24,
+                        dex_cost_1k=dcost1k, dex_payback_days=dpayback, dex_oi_usd=last.get('dex_oi_usd'),
                         spot_up_usd=last.get('spot_depth_up_usd'), spot_down_usd=last.get('spot_depth_down_usd'),
                         oi_usd=last.phoenix_oi_usd, vol24_usd=last.phoenix_vol24_usd, basis_pct=last.phoenix_basis_pct,
                         vol_ratio=last.get('vol_ratio'), turbulence=bool(last.get('turbulence') is True or last.get('turbulence') == 'True'),

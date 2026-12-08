@@ -16,7 +16,7 @@ import statistics
 import time
 from datetime import datetime, timezone
 
-from . import analysis, coingecko, hedge, paper, site, staking, turbulence, venues
+from . import analysis, coingecko, dexscan, hedge, paper, site, staking, turbulence, venues
 from .config import DATA
 
 log = logging.getLogger('radar')
@@ -86,6 +86,12 @@ def snapshot():
                  hedge_oi_usd=hq and hq['oi_usd'], hedge_vol24_usd=hq and hq['vol24_usd'],
                  hedge_spread_pct=hq and hq['spread_pct'],
                  hedge_venues_n=len(quotes.get(cid or '', [])))
+        dq, dcarry = (None, None)                    # same, but the other leg on a DEX only (no account anywhere)
+        if r['funding_spread_apr'] is not None and cid:
+            dq, dcarry = hedge.best_hedge(quotes.get(cid, []), ph_apr, long_phoenix=r['funding_spread_apr'] < 0,
+                                          onchain_only=True)
+        r.update(dex_venue=dq and dq['venue'], dex_symbol=dq and dq['symbol'], dex_apr=dq and dq['apr'],
+                 dex_carry_apr=dcarry, dex_spread_pct=dq and dq['spread_pct'], dex_oi_usd=dq and dq['oi_usd'])
 
     liquid = [r for r in rows if r['asset_class'] == 'crypto' and (r['phoenix_oi_usd'] or 0) >= TURBULENCE_MIN_OI_USD
               and r['binance_funding_apr'] is not None]
@@ -161,6 +167,7 @@ if __name__ == '__main__':
         phx = {r['coingecko_id'] for r in rows if r['coingecko_id']}
         cg = dict(venues=len({q['venue'] for qs in quotes.values() for q in qs}), quotes=sum(len(qs) for qs in quotes.values()),
                   coins_multi=len(multi), phoenix_matched=len(phx & set(quotes)), phoenix_coins=len(phx),
+                  dexes=len({q['venue'] for qs in quotes.values() for q in qs if q.get('onchain')}) + 1,
                   hedged=sum(1 for r in rows if r.get('hedge_venue')),
                   spot_depth=sum(1 for r in rows if r.get('spot_depth_up_usd') is not None),
                   lsts=len(ss), lst_pools=sum((r.get('pools') or {}).get('n', 0) for r in ss))
@@ -168,6 +175,12 @@ if __name__ == '__main__':
         print('stake+short:', [(r['label'], r['short_venue'], round(r['total_apr'], 1)) for r in ss])
     except Exception:                                # noqa: BLE001
         log.exception('stake+short failed')
+    try:
+        dp = dexscan.pairs(rows, quotes)
+        dexscan.save(DATA, g['hour'], dp)
+        print('DEX pairs:', [(p['symbol'], p['long_venue'], p['short_venue'], round(p['carry_apr'], 1)) for p in dp[:8]])
+    except Exception:                                # noqa: BLE001
+        log.exception('DEX scan failed')
     try:
         site.publish()
     except Exception:                                # noqa: BLE001 -- the dashboard never blocks the data

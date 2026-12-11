@@ -57,10 +57,7 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
   entry, marks both legs to market, and exits when the pair earns under 10%/yr for 3 hours (or after 21 days).
   It enters only when the gap has kept its direction for 24+ hours and $1,000 a side fits (see "How much fits"
   below), and leaves when $1,000 is more than 5% of the open interest for 3 hours in a row.
-  It answers the open question: do the gaps last long enough to pay? So far, not often: in its first 18 trades
-  (7–11 Dec 2026) funding earned +$38.68, the legs drifted −$11.90 and costs took −$87.07, net −$60.31. Half of
-  those trades were closed by an earlier rule that treated a one-hour dip in carry as "no longer fits" and paid
-  the whole round trip after as little as an hour; the entry and exit rules were revised on 11 Dec after that. Around every Fed decision it also scores
+  It answers the open question: do the gaps last long enough to pay? Around every Fed decision it also scores
   a shadow policy next to the real one: hold through the statement, or close every pair just before it and
   reopen 4 hours later (paying the round trip again).
 

@@ -53,6 +53,14 @@ def capacity(row, ladder):
     return by_cost, 'cost' if by_cost < max(int(s) for s in costs) else 'ladder'
 
 
+def oi_capacity(row):
+    """Largest size per side the open interest allows (MAX_OI_SHARE of the smaller leg), None when unknown.
+    The exit rule of the paper book uses only this: the cost ladder decides whether to ENTER (the entry cost
+    is paid once); once in, what matters is whether the position still fits the market."""
+    ois = [x for x in (row.get('oi_usd'), row.get('hedge_oi_usd')) if x and x == x]
+    return MAX_OI_SHARE * min(ois) if ois else None
+
+
 def summary(m):
     """One row per Phoenix market (latest hour), sorted by attractiveness."""
     if not len(m):

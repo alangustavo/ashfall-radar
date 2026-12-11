@@ -110,7 +110,7 @@ a{color:var(--series-1)}
 
 <div class="card"><h2 data-i18n="paper_h"></h2>
 <p class="note" id="paper-note"></p><div class="tiles" id="paper-tiles"></div>
-<div id="paper-eq"></div>
+<div id="paper-break" class="note"></div><div id="paper-eq"></div>
 <div id="paper-fed" class="note"></div><h3 style="margin-top:12px" data-i18n="open_h"></h3><div class="tablewrap" id="paper-open"></div>
 <h3 style="margin-top:12px" data-i18n="closed_h"></h3><div class="tablewrap" id="paper-closed"></div></div>
 
@@ -244,7 +244,10 @@ en:{ w_cap:'Sized at most {cap} per side, {s}% of the smaller open interest, so 
  c_hspr:'Hedge spread',tip_hspr:'Bid-ask spread of the hedge contract (part of the cost).',c_up:'Spot depth +2%',c_down:'Spot depth −2%',tip_depth:'Dollars needed to move the spot price 2% on the five deepest spot markets (Coingecko).',
  none_now:'None right now.',no_cand:'No candidates priced yet.',
  paper_h:'Paper carry book (simulated, no real money)',
- paper_note:'Every opportunity opens ${n} on each leg: Phoenix and the hedge venue Coingecko ranks best at that hour. It pays the measured round-trip cost (half in, half out), collects funding every hour at the live rates of both venues, marks both legs to market, and exits when the pair earns under {x}%/yr for {h} hours in a row (or after {d} days). It only trades pairs where ${n} a side fits (see “Fits up to, per side”) and closes a pair when it no longer does. ',
+ paper_note:'Every opportunity opens ${n} on each leg: Phoenix and the hedge venue Coingecko ranks best at that hour. It pays the measured round-trip cost (half in, half out), collects funding every hour at the live rates of both venues, marks both legs to market, and exits when the pair earns under {x}%/yr for {h} hours in a row (or after {d} days). It enters only when the gap has kept its direction for {e}+ hours and ${n} a side fits (see “Fits up to, per side”), and leaves when ${n} is more than 5% of the open interest for {h} hours in a row. ',
+ paper_rules:'Rules revised on {t} UTC after {n} trades: until then a one-hour dip in the gap made the book close pairs as “no longer fits”, paying the whole round trip after as little as 1 hour, and it entered gaps only 6 hours old. Those trades stay in the record below.',
+ p_break:'Where the money went (closed trades): funding {f} · price drift between the legs {d} · entry and exit costs {c} = {n}.',
+ hero_book:' In the paper book this market has {k} closed trades, net {pnl}.',hero_book1:' In the paper book this market has 1 closed trade, net {pnl}.',
  fed_score:'Around the Fed: the book holds through each decision and scores a shadow policy next to it (close every pair just before the statement, reopen {h}h later).',
  fed_pending:'Watching the Fed decision of {t} UTC on {n} open pairs; the score appears {h}h after the statement.',
  fed_row:'Fed {t}: holding made {hold} in the {h}h window; closing and reopening would have cost {flat}.',
@@ -380,7 +383,10 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, {s}% das posições abertas da pe
  c_hspr:'Spread proteção',tip_hspr:'Diferença entre compra e venda no contrato de proteção (entra no custo).',c_up:'Profundidade +2%',c_down:'Profundidade −2%',tip_depth:'Dólares para mover o preço à vista 2% nos cinco mercados à vista mais profundos (CoinGecko).',
  none_now:'Nenhuma agora.',no_cand:'Nenhum candidato com custo medido ainda.',
  paper_h:'Carteira simulada de carry (sem dinheiro de verdade)',
- paper_note:'Cada oportunidade abre US$ {n} em cada perna: Phoenix e a corretora de proteção que a CoinGecko aponta como melhor naquela hora. Paga o custo medido (metade na entrada, metade na saída), recebe o funding a cada hora com as taxas reais das duas corretoras, marca as duas pernas a mercado e sai quando o par rende menos de {x}%/ano por {h} horas seguidas (ou depois de {d} dias). Só opera pares em que US$ {n} por lado cabem (veja “Cabe até, por lado”) e fecha o par quando deixam de caber. ',
+ paper_note:'Cada oportunidade abre US$ {n} em cada perna: Phoenix e a corretora de proteção que a CoinGecko aponta como melhor naquela hora. Paga o custo medido (metade na entrada, metade na saída), recebe o funding a cada hora com as taxas reais das duas corretoras, marca as duas pernas a mercado e sai quando o par rende menos de {x}%/ano por {h} horas seguidas (ou depois de {d} dias). Só entra quando a diferença mantém a direção há {e}+ horas e US$ {n} por lado cabem (veja “Cabe até, por lado”), e sai quando US$ {n} passam de 5% das posições abertas por {h} horas seguidas. ',
+ paper_rules:'Regras revistas em {t} UTC, depois de {n} operações: até então uma queda de uma hora na diferença fazia a carteira fechar pares por “não cabe mais”, pagando a ida e volta inteira com até 1 hora de operação, e ela entrava em diferenças com só 6 horas. Essas operações continuam no histórico abaixo.',
+ p_break:'Para onde foi o dinheiro (operações fechadas): funding {f} · descolamento de preço entre as pernas {d} · custos de entrada e saída {c} = {n}.',
+ hero_book:' Na carteira simulada, este mercado tem {k} operações fechadas, resultado {pnl}.',hero_book1:' Na carteira simulada, este mercado tem 1 operação fechada, resultado {pnl}.',
  fed_score:'Em volta do FED: a carteira mantém os pares durante cada decisão e compara com uma política alternativa (fechar todos os pares pouco antes do comunicado e reabrir {h}h depois).',
  fed_pending:'Acompanhando a decisão do FED de {t} UTC com {n} pares abertos; o placar sai {h}h depois do comunicado.',
  fed_row:'FED {t}: manter rendeu {hold} na janela de {h}h; fechar e reabrir teria custado {flat}.',
@@ -549,7 +555,8 @@ function render(){
  const capSum=rs=>rs.reduce((a,r)=>a+(r.capacity_usd>0?r.capacity_usd:0),0),capP={s:Math.round(CP.oi_share*100),d:CP.payback_days};
  const best=ranked[0],hero=document.getElementById('hero'),hw=document.getElementById('hero-warn');
  if(best){hero.innerHTML=tr(best.side==='Long Phoenix'?'hero':'hero_s',{sym:best.symbol,venue:best.hedge_venue||'—',apr:num(best.carry_avg24,0),
-   day:num(perDay(best.carry_avg24),2),cost:num(best.cost_1k,2),pb:num(best.payback_days,1),h:best.hours_open})+(best.capacity_usd>0?tr('hero_fit',{cap:usd(best.capacity_usd)+(best.capacity_by==='ladder'?'+':'')}):'');
+   day:num(perDay(best.carry_avg24),2),cost:num(best.cost_1k,2),pb:num(best.payback_days,1),h:best.hours_open})+(best.capacity_usd>0?tr('hero_fit',{cap:usd(best.capacity_usd)+(best.capacity_by==='ladder'?'+':'')}):'')
+   +(()=>{const k=D.paper.closed.filter(c=>c.symbol===best.symbol);return k.length?tr(k.length===1?'hero_book1':'hero_book',{k:k.length,pnl:money(k.reduce((a,c)=>a+c.pnl,0)).text}):''})();
   hw.textContent=best.opportunity?tr('hero_ok'):tr('hero_wait',{n:R.min_hours})}else{hero.textContent=tr('hero_none');hw.textContent=''}
  // tiles
  const ti=document.getElementById('tiles');ti.replaceChildren();const g=D.global_now||{};
@@ -675,7 +682,7 @@ function render(){
   [tr('c_hspr'),r=>r.hedge_spread_pct==null?'—':num(r.hedge_spread_pct,3)+'%',tr('tip_hspr')],[tr('c_up'),r=>usd(r.spot_up_usd),tr('tip_depth')],[tr('c_down'),r=>usd(r.spot_down_usd),tr('tip_depth')],
   [tr('c_oi'),r=>usd(r.oi_usd),tr('tip_oi')]],tr('no_cand'));
  // paper
- const P=D.paper;document.getElementById('paper-note').textContent=tr('paper_note',{n:P.notional.toLocaleString(LOC()),x:P.exit_apr,h:P.exit_h,d:P.max_days})+(P.started?tr('paper_since',{t:P.started}):tr('paper_wait'));
+ const P=D.paper;document.getElementById('paper-note').textContent=tr('paper_note',{n:P.notional.toLocaleString(LOC()),x:P.exit_apr,h:P.exit_h,d:P.max_days,e:P.entry_h})+(P.started?tr('paper_since',{t:P.started}):tr('paper_wait'));
  {const pt=document.getElementById('paper-tiles');pt.replaceChildren();const real=P.closed.reduce((a,c)=>a+c.pnl,0),
   unreal=P.open.reduce((a,p)=>a+p.funding+p.price_pnl-p.entry_cost-p.exit_cost,0),wins=P.closed.filter(c=>c.pnl>0).length;
   for(const [k,v] of [['p_open',P.open.length],['p_closed',P.closed.length],['p_win',P.closed.length?wins+' '+tr('of')+' '+P.closed.length:'—'],['p_real',money(real).text],['p_unreal',money(unreal).text]]){
@@ -684,14 +691,20 @@ function render(){
   if(P.fed.length||P.fed_pending.length){el('p',{},pf,tr('fed_score',{h:P.fed_window_h}));
    for(const t of P.fed_pending)el('p',{},pf,tr('fed_pending',{t:fm(t),n:P.open.length,h:P.fed_window_h}));
    for(const e of P.fed.slice().reverse())el('p',{},pf,tr('fed_row',{t:fm(e.time_utc),h:P.fed_window_h,hold:money(e.hold).text,flat:money(e.close_reopen).text}))}}
+ {const pb=document.getElementById('paper-break');pb.replaceChildren();
+  if(P.closed.length){const f=P.closed.reduce((a,c)=>a+c.funding,0),d=P.closed.reduce((a,c)=>a+c.price_pnl,0),c=P.closed.reduce((a,c)=>a+c.costs,0);
+   const p=el('p',{},pb);p.innerHTML=tr('p_break',{f:money(f).text,d:money(d).text,c:money(-c).text,n:'<b>'+money(P.closed.reduce((a,c)=>a+c.pnl,0)).text+'</b>'})}
+  const old=P.closed.filter(c=>c.closed.slice(0,16).replace('T',' ')<P.rules_since).length;
+  if(old)el('p',{},pb,tr('paper_rules',{t:P.rules_since,n:old}))}
  const eq=document.getElementById('paper-eq');eq.replaceChildren();
  if(P.equity.length>1)lineChart(eq,P.equity,{label:'P&L',pre:L==='pt'?'US$ ':'$',zero:true,w:1040,h:200,dec:2});
  const side=r=>r.long_phoenix?tr('long'):tr('short');
- table('paper-open',P.open,[[tr('c_market'),r=>r.symbol],[tr('c_side'),side],[tr('c_hedge'),r=>r.hedge_venue],[tr('c_opened'),r=>r.opened.slice(0,16).replace('T',' ')],
-  [tr('c_hours'),r=>r.hours],[tr('c_carry'),r=>apr(r.carry_now)],[tr('c_fund'),r=>money(r.funding)],[tr('c_drift'),r=>money(r.price_pnl),tr('tip_drift')],
-  [tr('c_costs'),r=>money(-(r.entry_cost+r.exit_cost))],[tr('c_netnow'),r=>money(r.funding+r.price_pnl-r.entry_cost-r.exit_cost)]],tr('no_open'));
- table('paper-closed',P.closed,[[tr('c_market'),r=>r.symbol],[tr('c_side'),side],[tr('c_hedge'),r=>r.hedge_venue],[tr('c_hours'),r=>r.hours],
-  [tr('c_fund'),r=>money(r.funding)],[tr('c_drift'),r=>money(r.price_pnl),tr('tip_drift')],[tr('c_costs'),r=>money(-r.costs)],[tr('c_net'),r=>money(r.pnl)],[tr('c_exit'),r=>r.reason]],tr('no_closed'));
+ table('paper-open',P.open,[[tr('c_market'),r=>r.symbol],[tr('c_netnow'),r=>money(r.funding+r.price_pnl-r.entry_cost-r.exit_cost)],[tr('c_hours'),r=>r.hours],
+  [tr('c_fund'),r=>money(r.funding)],[tr('c_drift'),r=>money(r.price_pnl),tr('tip_drift')],[tr('c_costs'),r=>money(-(r.entry_cost+r.exit_cost))],
+  [tr('c_carry'),r=>apr(r.carry_now)],[tr('c_side'),side],[tr('c_hedge'),r=>r.hedge_venue],[tr('c_opened'),r=>r.opened.slice(0,16).replace('T',' ')]],tr('no_open'));
+ table('paper-closed',P.closed,[[tr('c_market'),r=>r.symbol],[tr('c_net'),r=>money(r.pnl)],[tr('c_hours'),r=>r.hours],
+  [tr('c_fund'),r=>money(r.funding)],[tr('c_drift'),r=>money(r.price_pnl),tr('tip_drift')],[tr('c_costs'),r=>money(-r.costs)],
+  [tr('c_side'),side],[tr('c_hedge'),r=>r.hedge_venue],[tr('c_exit'),r=>r.reason]],tr('no_closed'));
  // history
  const hh=document.getElementById('hist');hh.replaceChildren();
  for(const [sym,pts] of Object.entries(D.history)){const box=el('div',{},hh);el('h3',{},box,sym);lineChart(box,pts,{label:sym,unit:'%',zero:true,sign:true})}

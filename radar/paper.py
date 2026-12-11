@@ -1,14 +1,18 @@
 """Paper carry book: a simulated hedged funding trade on every radar opportunity. No orders, no keys, no money.
 
-Entry   when the radar flags an opportunity (gap held 6+ h, repays the $1k round trip within 5 days),
+Entry   when the radar flags an opportunity (gap held 6+ h, repays the $1k round trip within 5 days) AND the
+        gap has kept its direction for ENTRY_MIN_HOURS (gaps that flip within a day never repay the costs),
         $1,000 on each leg: Phoenix and the best hedge venue chosen by Coingecko at that hour (kept until exit).
 Costs   the measured round trip (Phoenix book walk + taker fees + hedge spread), half on entry, half on exit.
 Funding accrues every hour at the CURRENT rates of Phoenix and of the entry hedge venue.
 Prices  both legs are marked to market (Phoenix price vs hedge venue price): if they drift apart, it shows.
 Size    only where $1,000 a side fits (analysis.capacity: 5% of the smaller leg's open interest, and a cost
-        that still repays within 5 days at that size); a pair that no longer fits is closed.
+        that still repays within 5 days at that size) to enter. Once in, only open interest can push it out:
+        when $1,000 is more than 5% of the smaller leg's open interest for EXIT_HOURS hours in a row.
+        (Before `rules_since` the cost rule also closed positions; a one-hour dip in carry then sent the capacity
+        to $0 and closed pairs after a single hour, paying the whole round trip for nothing.)
 Exit    when the pair earns less than EXIT_CARRY_APR for EXIT_HOURS hours in a row, when the hedge venue is
-        gone, when $1,000 a side no longer fits, or after MAX_DAYS.
+        gone, when $1,000 a side no longer fits the open interest for EXIT_HOURS hours, or after MAX_DAYS.
 Fed     around each Fed decision the book stays open, and a shadow policy is scored next to it: close every pair
         in the last snapshot before the statement and reopen FED_WINDOW_H hours later. Holding books the funding
         and price change of that window; the shadow pays a full round trip instead (exit + re-entry) and skips them.
@@ -30,6 +34,7 @@ MAX_DAYS = 21
 STATE = 'paper_book.json'
 FED_WINDOW_H = 4               # hours after the statement before the shadow policy reopens
 COOLDOWN_H = 24                # a closed market cannot reopen for this long (no churning the costs)
+ENTRY_MIN_HOURS = 24           # the gap must have kept its direction this long before the book enters
 
 
 def _load(data_dir):
@@ -65,13 +70,16 @@ def step(rows, quotes, summary, data_dir=None):
     if book['equity'] and book['equity'][-1][0] == hour:
         return book                                    # this hour was already booked (re-run)
     book['started'] = book['started'] or hour
+    book.setdefault('rules_since', hour)              # first hour under the current entry/exit rules
     by_sym = {r['symbol']: r for r in rows}
     lf = data_dir / 'cost_ladder.json'
     ladder = json.loads(lf.read_text(encoding='utf-8')) if lf.exists() else {}
-    fits = {}                                          # symbol -> capacity per side (USD), None when unknown
+    fits = {}                                          # entry: capacity per side (USD), None when unknown
+    room = {}                                          # exit: what the open interest allows, None when unknown
     if summary is not None and len(summary):
         for o in summary.to_dict('records'):
             fits[o['symbol']] = analysis.capacity(o, ladder)[0] if ladder else None
+            room[o['symbol']] = analysis.oi_capacity(o)
 
     # 1) accrue and mark open positions, decide exits
     for sym, p in list(book['open'].items()):
@@ -90,9 +98,10 @@ def step(rows, quotes, summary, data_dir=None):
         p['price_pnl'] = _mark(p, r['phoenix_price'], q.get('last'))
         p['weak'] = p.get('weak', 0) + 1 if carry < EXIT_CARRY_APR else 0
         p['exit_cost'] = NOTIONAL * (r.get('cost_1k_pct') or p['cost_pct']) / 100 / 2
-        cap = fits.get(sym)
-        if cap is not None and cap < NOTIONAL:
-            _close(book, sym, hour, f'fits only ${cap:,.0f} a side, less than ${NOTIONAL:,.0f}')
+        cap = room.get(sym)
+        p['tight'] = p.get('tight', 0) + 1 if (cap is not None and cap < NOTIONAL) else 0
+        if p['tight'] >= EXIT_HOURS:
+            _close(book, sym, hour, f'open interest fits only ${cap:,.0f} a side for {EXIT_HOURS}h')
         elif p['weak'] >= EXIT_HOURS:
             _close(book, sym, hour, f'carry below {EXIT_CARRY_APR:.0f}%/yr for {EXIT_HOURS}h')
         elif p['hours'] >= MAX_DAYS * 24:
@@ -108,6 +117,8 @@ def step(rows, quotes, summary, data_dir=None):
                 continue
             if not _num(o.cost_1k) or not _num(o.carry_avg24):
                 continue
+            if (o.hours_open or 0) < ENTRY_MIN_HOURS:
+                continue                               # too young: most gaps flip before they repay the costs
             if fits.get(o.symbol) is None or fits[o.symbol] < NOTIONAL:
                 continue                               # $1,000 a side does not fit this market (or unknown)
             r = by_sym.get(o.symbol)

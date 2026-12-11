@@ -108,7 +108,7 @@ def build(data_dir=None, out_dir='site'):
     book = paper.load(data_dir)
     payload['paper'] = dict(
         started=(book['started'] or '')[:16].replace('T', ' '), notional=paper.NOTIONAL,
-        exit_apr=paper.EXIT_CARRY_APR, exit_h=paper.EXIT_HOURS, max_days=paper.MAX_DAYS,
+        exit_apr=paper.EXIT_CARRY_APR, exit_h=paper.EXIT_HOURS, slow_h=paper.SLOW_EXIT_HOURS, max_days=paper.MAX_DAYS,
         entry_h=paper.ENTRY_MIN_HOURS, rules_since=(book.get('rules_since') or '')[:16].replace('T', ' '),
         open=[{k: _clean(v) for k, v in p.items()} for p in book['open'].values()],
         closed=book['closed'][::-1],

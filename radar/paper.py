@@ -11,8 +11,10 @@ Size    only where $1,000 a side fits (analysis.capacity: 5% of the smaller leg'
         when $1,000 is more than 5% of the smaller leg's open interest for EXIT_HOURS hours in a row.
         (Before `rules_since` the cost rule also closed positions; a one-hour dip in carry then sent the capacity
         to $0 and closed pairs after a single hour, paying the whole round trip for nothing.)
-Exit    when the pair earns less than EXIT_CARRY_APR for EXIT_HOURS hours in a row, when the hedge venue is
-        gone, when $1,000 a side no longer fits the open interest for EXIT_HOURS hours, or after MAX_DAYS.
+Exit    when the pair earns less than EXIT_CARRY_APR, or $1,000 a side no longer fits the open interest, for
+        EXIT_HOURS hours in a row IF the trade would close in profit (net of the exit cost), and for
+        SLOW_EXIT_HOURS if it would not: a trade still paying off its entry cost gets a day for the gap to come
+        back instead of locking in the loss on a 3-hour dip. Also when the data is gone, or after MAX_DAYS.
 Fed     around each Fed decision the book stays open, and a shadow policy is scored next to it: close every pair
         in the last snapshot before the statement and reopen FED_WINDOW_H hours later. Holding books the funding
         and price change of that window; the shadow pays a full round trip instead (exit + re-entry) and skips them.
@@ -29,7 +31,8 @@ log = logging.getLogger('radar')
 NOTIONAL = 1000.0
 MAX_OPEN = 8
 EXIT_CARRY_APR = 10.0
-EXIT_HOURS = 3
+EXIT_HOURS = 3                 # early exits this fast only when the trade is already in profit
+SLOW_EXIT_HOURS = 24           # otherwise the weak carry or the tight open interest must last this long
 MAX_DAYS = 21
 STATE = 'paper_book.json'
 FED_WINDOW_H = 4               # hours after the statement before the shadow policy reopens
@@ -100,10 +103,14 @@ def step(rows, quotes, summary, data_dir=None):
         p['exit_cost'] = NOTIONAL * (r.get('cost_1k_pct') or p['cost_pct']) / 100 / 2
         cap = room.get(sym)
         p['tight'] = p.get('tight', 0) + 1 if (cap is not None and cap < NOTIONAL) else 0
-        if p['tight'] >= EXIT_HOURS:
-            _close(book, sym, hour, f'open interest fits only ${cap:,.0f} a side for {EXIT_HOURS}h')
-        elif p['weak'] >= EXIT_HOURS:
-            _close(book, sym, hour, f'carry below {EXIT_CARRY_APR:.0f}%/yr for {EXIT_HOURS}h')
+        # Fast exit only in profit: net of the exit cost, would closing now make money?
+        in_profit = p['funding'] + p['price_pnl'] - p['entry_cost'] - p['exit_cost'] > 0
+        need = EXIT_HOURS if in_profit else SLOW_EXIT_HOURS
+        tag = 'in profit' if in_profit else 'not in profit'
+        if p['tight'] >= need:
+            _close(book, sym, hour, f'open interest fits only ${cap:,.0f} a side for {need}h ({tag})')
+        elif p['weak'] >= need:
+            _close(book, sym, hour, f'carry below {EXIT_CARRY_APR:.0f}%/yr for {need}h ({tag})')
         elif p['hours'] >= MAX_DAYS * 24:
             _close(book, sym, hour, f'{MAX_DAYS} days')
 

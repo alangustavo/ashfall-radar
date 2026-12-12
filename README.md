@@ -4,6 +4,7 @@
 Built for the [Long Tail](https://superteam.fun/earn/hackathon/long-tail) hackathon (Coingecko API × Superteam), Trading & Financial Markets track.
 
 **Live dashboard (updated hourly): https://radar.jornadio.com/** (English; Portuguese at `?lang=pt`).
+**Demo video (2:19): https://youtu.be/qXaQ4kecHVw**
 Market data provided by [CoinGecko](https://www.coingecko.com/en/api); on-chain Solana data provided by [GeckoTerminal](https://www.geckoterminal.com).
 
 | | |

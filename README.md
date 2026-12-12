@@ -1,7 +1,7 @@
 # Ashfall Funding Radar
 
 **Funding-rate carry trades across 16 perp venues (Phoenix and 8 more DEXes, Binance and 6 more centralised exchanges): which pair pays, for how long, what it costs to enter, and how to do it.**
-Built for the [Long Tail](https://superteam.fun/earn/hackathon/long-tail) hackathon (Coingecko API × Superteam), Trading & Financial Markets track.
+Built for the [Long Tail](https://superteam.fun/earn/hackathon/long-tail) hackathon (CoinGecko API × Superteam), Trading & Financial Markets track.
 
 **Live dashboard (updated hourly): https://radar.jornadio.com/** (English; Portuguese at `?lang=pt`).
 **Demo video (2:19): https://youtu.be/qXaQ4kecHVw**
@@ -12,9 +12,20 @@ Market data provided by [CoinGecko](https://www.coingecko.com/en/api); on-chain 
 | ![Best pair right now](docs/screenshots/1-best-pair.jpg) | ![What the CoinGecko API does here](docs/screenshots/2-coingecko.jpg) |
 | ![Best pairs now](docs/screenshots/3-best-pairs.jpg) | ![No account needed: pairs across 9 DEXes](docs/screenshots/4-dex-pairs.jpg) |
 
-*Screenshots from 8 Dec 2026, 02:00 UTC.*
+*Screenshots from the live dashboard, 12 Dec 2026, 18:00 UTC. The numbers change every hour.*
 
-> Work in progress (started 7 Dec 2026). Read-only: it never trades, holds no wallet and signs nothing.
+> **Live and updated hourly since 7 Dec 2026. Read-only by design:** the Radar never trades, holds no keys and opens no
+> position. The only transaction it can prepare is buying the staking leg through Jupiter: it is simulated first and
+> signed by you, in your own wallet. The short leg is always opened by you, on the venue's own site.
+
+### What to see in 2 minutes
+
+1. **Best pair right now** (top of the dashboard): which coin to buy on one venue and sell on another, what it earns
+   per $1,000 a day, what the round trip costs on the live Phoenix order book, and how many days until it pays back.
+2. **Best pairs now**: every pair ranked; *✓ opportunity* means the gap has held 6+ hours and repays its cost within 5 days.
+3. **What the CoinGecko API does here**: 4,558 perp contracts on 15 venues compared every hour, and what each endpoint answers.
+4. **No account needed**: the same trade across 9 DEXes, with a filter for pairs fully on Solana.
+5. **Paper carry book**: simulated trades opened by those rules and marked every hour. It is a live test, not proof.
 
 ### Funding in one paragraph
 
@@ -65,7 +76,7 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
   reopen 4 hours later (paying the round trip again).
 
 - **Stake + short**: hold a Solana liquid staking token (JitoSOL, mSOL, JupSOL, BNSOL) or wstETH and short
-  the same amount of SOL / ETH where the funding paid to shorts is highest. Staking yield comes from Coingecko
+  the same amount of SOL / ETH where the funding paid to shorts is highest. Staking yield comes from CoinGecko
   prices alone (the slope of the token's value in SOL or ETH over 60 days); on 8 Dec 2026 that gave JitoSOL
   4.89% vs 5.00% from Jito's API and mSOL 5.42% vs 5.21% from Marinade's. With the short on Phoenix the whole
   trade stays on Solana.
@@ -80,7 +91,7 @@ Every hour (a systemd timer on a small cloud VM), for each active Phoenix market
   (public APIs), next to each release, and the margin a hedged pair needs to sit through it (see research below).
 - **No account needed: pairs across 9 DEXes.** Not only Phoenix: for every coin listed on two or more of
   Hyperliquid, Aster, Lighter, Pacifica, Extended, Paradex, dYdX, Orderly and Phoenix (each leg with $100k+ open
-  interest), the radar goes long where funding is lowest and short where it is highest. Coingecko matches the
+  interest), the radar goes long where funding is lowest and short where it is highest. CoinGecko matches the
   coin across venues and gives open interest and spread; the funding is each DEX's own exact rate. Every hour the
   best pair per coin is saved, so the dashboard shows how long each pair has stayed open. Pairs fully on Solana
   (Phoenix + Pacifica) are marked. Phoenix pairs also show their best DEX-only hedge.
@@ -104,12 +115,12 @@ After each snapshot it rebuilds a static dashboard and pushes it to the `gh-page
 **https://radar.jornadio.com** (`RADAR_PAGES_CNAME`). The old `alangustavo.github.io/ashfall-radar` address redirects
 there. A custom domain matters here: MetaMask flags every `*.github.io` site, so wallet users would see a warning.
 
-## How Coingecko API is used
+## How CoinGecko API is used
 
-- **Best hedge venue (the core of the trade):** for every Phoenix market, Coingecko's derivatives tickers of
+- **Best hedge venue (the core of the trade):** for every Phoenix market, CoinGecko's derivatives tickers of
   Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and 8 DEXes (Hyperliquid, Aster, Lighter, Pacifica, Extended,
   Paradex, dYdX, Orderly) are matched to the Phoenix market by
-  **Coingecko coin id** (no symbol tables: Phoenix `kBONK`, Binance `1000BONKUSDT` and OKX `BONK-USDT-SWAP`
+  **CoinGecko coin id** (no symbol tables: Phoenix `kBONK`, Binance `1000BONKUSDT` and OKX `BONK-USDT-SWAP`
   are all `bonk`). The radar picks the venue that pays the hedge leg the most. Example on 7 Dec: to hedge a
   long JUP on Phoenix, Binance *charged* shorts 16.6%/yr while Bybit *paid* them 10.9%, so the pair earned
   ~58%/yr instead of ~37%.
@@ -133,7 +144,7 @@ there. A custom domain matters here: MetaMask flags every `*.github.io` site, so
   the trade guide to what they hold.
 - **Transactions, signed by the user**: the staking leg (USDC → JitoSOL, mSOL, JupSOL or BNSOL) is built by
   Jupiter for the connected wallet, simulated with `simulateTransaction` on a public Solana RPC, and only then
-  offered to the wallet to sign and send. The token mints come from Coingecko (`/coins/{id}` platforms).
+  offered to the wallet to sign and send. The token mints come from CoinGecko (`/coins/{id}` platforms).
 
 - Two of the DEXes in the onchain-only scanner are Solana perp venues (Phoenix and Pacifica); pairs with both
   legs on them are flagged "100% Solana".
@@ -141,16 +152,16 @@ there. A custom domain matters here: MetaMask flags every `*.github.io` site, so
 - Every market the radar prices is a **Phoenix perpetual on Solana**; its order book is walked live to measure entry cost.
 - **Stake + short** runs entirely on Solana when the short is on Phoenix: a Solana liquid staking token
   (JitoSOL, mSOL, JupSOL, BNSOL) plus a SOL short on Phoenix. The radar shows the deepest Solana DEX pools
-  (Orca, Raydium, Meteora…) to swap in and out, from Coingecko's onchain data.
+  (Orca, Raydium, Meteora…) to swap in and out, from CoinGecko's onchain data.
 
 Phoenix is a Solana perp exchange: every market the radar tracks settles on Solana. The onchain research
-uses Solana DEX pools (Orca, Raydium, Meteora, HumidiFi) through Coingecko's onchain API.
+uses Solana DEX pools (Orca, Raydium, Meteora, HumidiFi) through CoinGecko's onchain API.
 
 ## Getting the numbers right (what we found in the data)
 
-- **Coingecko funding is rounded to 3 decimals** (in % per the venue's interval). For hourly venues
+- **CoinGecko funding is rounded to 3 decimals** (in % per the venue's interval). For hourly venues
   (Phoenix, Hyperliquid) one step, 0.001%/h, is ~8.8% a year, the same size as the edge. So exact funding
-  comes from each venue's own API, and Coingecko provides breadth (OI, volume, basis, coverage).
+  comes from each venue's own API, and CoinGecko provides breadth (OI, volume, basis, coverage).
 - **Funding intervals differ**: 471 of 968 Binance perps are not on 8h. Each rate is annualised with its
   contract's real interval.
 - **Match the exact contract**: Binance lists SOLUSDT, SOLUSDC and the coin-margined SOLUSD_PERP. Mixing them
@@ -160,9 +171,9 @@ uses Solana DEX pools (Orca, Raydium, Meteora, HumidiFi) through Coingecko's onc
 - **"Whale" trades include wash trades**: the same wallet buying and selling ~$24.5k seconds apart.
 - **Onchain pool history starts in May 2026**, so onchain tests cover 7 months only.
 
-### Coingecko funding across venues, checked against each venue's own API
+### CoinGecko funding across venues, checked against each venue's own API
 
-Coingecko gives funding in % per the venue's interval, rounded to 3 decimals, and does not state the interval
+CoinGecko gives funding in % per the venue's interval, rounded to 3 decimals, and does not state the interval
 (the same JTO pays every 4h on Bybit and every 8h on Gate). The radar takes the interval from one public bulk
 call per venue, then checks the result against the venue's exact rate (`research/validate_hedge.py`, 7 Dec 2026,
 coins listed on Phoenix):
@@ -184,10 +195,10 @@ Binance and Hyperliquid use their exact rates, which the radar already fetches.
 ### The DEXes: chosen, checked, and left out
 
 A DEX is used as a leg when it has an order book, a public API with the exact funding rate and interval, and open
-interest on Coingecko. `research/validate_dex.py` (7 Dec 2026) maps each Coingecko contract to the venue's own
-symbol and checks that the venue's rate rounds to Coingecko's value:
+interest on CoinGecko. `research/validate_dex.py` (7 Dec 2026) maps each CoinGecko contract to the venue's own
+symbol and checks that the venue's rate rounds to CoinGecko's value:
 
-| DEX | Chain | Coingecko perps | Matched to venue API | Same as Coingecko | Interval |
+| DEX | Chain | CoinGecko perps | Matched to venue API | Same as CoinGecko | Interval |
 |---|---|---|---|---|---|
 | Aster | BNB Chain | 602 | 602 | 488 | 4h (most) |
 | Lighter | Ethereum zk rollup | 200 | 198 | 158 | 1h |
@@ -197,8 +208,8 @@ symbol and checks that the venue's rate rounds to Coingecko's value:
 | dYdX | dYdX Chain | 57 | 47 | 46 | 1h |
 | Orderly | EVM chains | 137 | 128 | 95 | 8h (some 4h) |
 
-The rest differ by a few hundredths of a percent: the rates move between Coingecko's snapshot and ours. Because
-Coingecko rounds to 3 decimals (8.8%/yr on an hourly venue), the radar uses each DEX's own rate.
+The rest differ by a few hundredths of a percent: the rates move between CoinGecko's snapshot and ours. Because
+CoinGecko rounds to 3 decimals (8.8%/yr on an hourly venue), the radar uses each DEX's own rate.
 Left out on purpose: GMX (pool-based, borrow fee on top of funding), Variational (request-for-quote), edgeX
 (its public API answers with the web site), ApeX (no bulk market data).
 
@@ -218,7 +229,7 @@ compared with non-spike hours that had the same last-hour move and the same 24h 
 
 ## Research: does a rising BTC dominance anticipate weak altcoins?
 
-`research/exp_dominance.py`, Coingecko daily market caps since 28 Apr 2013 (alt market = total − BTC).
+`research/exp_dominance.py`, CoinGecko daily market caps since 28 Apr 2013 (alt market = total − BTC).
 Signal: dominance above its own L-day average, or up over L days. Outcome: alts minus BTC over the next H days,
 one sample every H days (no overlapping windows). Rule chosen on 2013–2021, checked once on 2022–2026.
 
@@ -289,14 +300,25 @@ under the Fed card as historical data, not advice; the paper book scores hold vs
 
 ## Run it
 
+Python 3.12 (what production runs). A free CoinGecko Demo key is enough (`COINGECKO_PLAN=demo`); `FRED_API_KEY` (free) is only needed
+for the Fed card.
+
 ```bash
 pip install -r requirements.txt
-cp .env.example .env          # add your Coingecko API key; .env is git-ignored
-python -m radar.collect       # one snapshot -> data/markets.csv, data/global.csv
-python -m radar.report        # dashboard -> site/index.html
+cp .env.example .env          # add your CoinGecko API key; .env is git-ignored
+python -m radar.collect       # one hourly snapshot: about 3 minutes
+python -m radar.report        # dashboard -> site/index.html (open it in a browser)
 ```
 
-Research scripts are in `research/` (they cache raw data in `data/`, which is git-ignored).
+`radar.collect` logs each step and ends with a table of the widest funding gaps (symbol, Phoenix APR, Binance,
+Hyperliquid, spread, open interest, basis). It appends to `data/markets.csv` and `data/global.csv` and writes the
+DEX pairs, stake + short and paper book files next to them. One run already gives the funding gaps, costs and DEX
+pairs; *persistence*, the *✓ opportunity* flag and the paper book need 6+ hourly runs, so in production a systemd
+timer runs it every hour (`RADAR_PAGES_*` in `.env` then publishes the page to GitHub Pages, optional).
+
+Research scripts are in `research/` (they cache raw data in `data/`, which is git-ignored). They are optional and
+not needed by the dashboard. `research/explore2.py` also reuses code from a sibling checkout of
+[ashfall](https://github.com/alangustavo/ashfall) at `../../ashfall`; the others run from this repo alone.
 
 ## Built during the hackathon
 

@@ -70,20 +70,8 @@ a{color:var(--series-1)}
 
 <p class="cgline" id="cgline"></p>
 <div class="hero"><div class="k" data-i18n="hero_k"></div><p id="hero"></p><div class="warn" id="hero-warn"></div></div>
+<div class="hero" id="sol-card"><div class="k" data-i18n="sol_k"></div><p id="sol-hero"></p><div class="warn" id="sol-warn"></div></div>
 <div class="tiles" id="tiles"></div>
-
-<div class="story">__STORY__<p data-i18n="story"></p></div>
-
-<div class="card"><h2 data-i18n="cg_h"></h2><p class="note" data-i18n="cg_note"></p><div class="cggrid" id="cg"></div></div>
-
-<div class="card" id="fed-card"><h2 data-i18n="macro_h"></h2><div id="fed"></div></div>
-
-<div class="card"><h2 data-i18n="what_h"></h2>
-<div class="explain">
-<div><h3 data-i18n="e1_h"></h3><p data-i18n="e1"></p></div>
-<div><h3 data-i18n="e2_h"></h3><p data-i18n="e2"></p></div>
-<div><h3 data-i18n="e3_h"></h3><p data-i18n="e3"></p></div>
-</div></div>
 
 <div class="card"><h2 data-i18n="pairs_h"></h2><p class="note" id="pairs-note"></p>
 <div class="tablewrap" id="pairs"></div><p class="note" id="pairs-cap"></p>
@@ -93,6 +81,15 @@ a{color:var(--series-1)}
 <p class="note" data-i18n="details_note" style="margin-top:8px"></p><div class="tablewrap" id="pairs-full"></div>
 <h3 style="margin-top:14px" data-i18n="hedge_h"></h3><p class="note" data-i18n="hedge_note"></p><div class="tablewrap" id="hedge"></div>
 </details></div>
+
+<div class="card"><h2 data-i18n="cg_h"></h2><p class="note" data-i18n="cg_note"></p><div class="cggrid" id="cg"></div></div>
+
+<div class="card"><h2 data-i18n="what_h"></h2>
+<div class="explain">
+<div><h3 data-i18n="e1_h"></h3><p data-i18n="e1"></p></div>
+<div><h3 data-i18n="e2_h"></h3><p data-i18n="e2"></p></div>
+<div><h3 data-i18n="e3_h"></h3><p data-i18n="e3"></p></div>
+</div></div>
 
 <div class="card" id="dex-card"><h2 id="dex-h"></h2><p class="note" id="dex-note"></p>
 <div class="wallet"><span id="w-btns"></span><span id="w-info"></span><span class="small" id="w-small"></span></div>
@@ -114,6 +111,8 @@ a{color:var(--series-1)}
 <div id="paper-fed" class="note"></div><h3 style="margin-top:12px" data-i18n="open_h"></h3><div class="tablewrap" id="paper-open"></div>
 <h3 style="margin-top:12px" data-i18n="closed_h"></h3><div class="tablewrap" id="paper-closed"></div></div>
 
+<div class="card" id="fed-card"><h2 data-i18n="macro_h"></h2><div id="fed"></div></div>
+
 <div class="card"><h2 data-i18n="hist_h"></h2><p class="note" data-i18n="hist_note"></p><div class="multiples" id="hist"></div></div>
 
 <div class="card"><h2 data-i18n="turb_h"></h2><p class="note" id="turb-note"></p><div class="tablewrap" id="turb"></div></div>
@@ -121,6 +120,8 @@ a{color:var(--series-1)}
 <div class="card"><h2 data-i18n="dom_h"></h2><p class="note" data-i18n="dom_note"></p><div id="dom"></div><p class="attr" id="attr-dom"></p></div>
 
 <div class="card"><details><summary data-i18n="all_h" style="margin-top:0"></summary><div class="tablewrap" id="all" style="margin-top:10px"></div><p class="attr" id="attr-all"></p></details></div>
+
+<details class="story"><summary data-i18n="story_s" style="margin:0;padding:12px 16px"></summary>__STORY__<p data-i18n="story"></p></details>
 
 <div class="card"><h2 data-i18n="how_h"></h2><ul class="note" style="margin:6px 0 0 18px;padding:0" id="how"></ul></div>
 <footer id="foot"></footer>
@@ -199,12 +200,17 @@ en:{ w_cap:'Sized at most {cap} per side, {s}% of the smaller open interest, so 
  sub:'Funding compared every hour across 16 perp venues: Phoenix and 8 more decentralised exchanges (Hyperliquid, Aster, Lighter, Pacifica…) plus Binance, Bybit, OKX and 4 more. The gap, how long it has lasted, what it costs to enter, and how many days until it pays back. Read-only: nothing here trades.',
  c_fits:'Fits up to, per side',tip_fits:'The largest amount per side this pair can take: at most {s}% of the smaller leg’s open interest (a bigger position moves the very funding it is there to collect), and only sizes whose cost, measured on the live Phoenix order book, still repays within {d} days.',
  tip_fits_dex:'The largest amount per side: at most {s}% of the smaller leg’s open interest. A bigger position moves the very funding it is there to collect.',
- cap_none:'too costly',hero_fit:' It fits up to <b>{cap} per side</b>; beyond that, the cost or the size of the market eats the gain.',
+ cap_none:'too costly',hero_fit:' Estimated capacity: <b>{cap} per side</b>; beyond that, the cost or the size of the market eats the gain.',
  cap_total:'Together, today’s opportunities fit about <b>{t} per side</b>. Money beyond that would mostly close the gaps it came to earn.',
  cap_total_dex:'Together, these pairs fit about <b>{t} per side</b>.',
  hero_k:'Best pair right now',
- hero:'Buy <b>{sym}</b> on Phoenix and sell it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
- hero_s:'Sell <b>{sym}</b> on Phoenix and buy it on <b>{venue}</b>. Together they earn <b>~{apr}% a year</b>, about <b>${day} a day for every $1,000</b>. Opening and closing costs {cost}%, repaid in <b>{pb} days</b>. The gap has held for {h} hours.',
+ hero:'Buy <b>{sym}</b> on Phoenix and sell it on <b>{venue}</b>: about <b>${day} a day per $1,000 on each leg</b> at current funding (~{apr}% a year if rates held; they change). The round trip costs {cost}%, so the <b>estimated payback is {pb} days</b> at the last 24h carry. The gap has held for {h} hours.',
+ hero_s:'Sell <b>{sym}</b> on Phoenix and buy it on <b>{venue}</b>: about <b>${day} a day per $1,000 on each leg</b> at current funding (~{apr}% a year if rates held; they change). The round trip costs {cost}%, so the <b>estimated payback is {pb} days</b> at the last 24h carry. The gap has held for {h} hours.',
+ hero_risk:'Assumes the money is already on both venues: bridge and withdrawal costs, margin and the liquidation risk of each leg are not included. Phoenix cost is walked on its live order book; the other leg\'s fees and spread are estimated. Data as of {t} UTC.',
+ sol_k:'Best pair fully on Solana',sol_go:'See all Solana-only pairs ↓',
+ sol_hero:'Long <b>{sym}</b> on <b>{lv}</b>, short on <b>{sv}</b>, both on Solana: about <b>${day} a day per $1,000 on each leg</b> (~{apr}% a year at current funding), estimated payback {pb}, open for {h}.',
+ sol_none:'No pair fully on Solana (Phoenix + Pacifica) pays above 15% a year right now: they list few of the same coins with enough size. Every Phoenix pair above still has its Solana leg on Phoenix.',
+ story_s:'Why “Ashfall”? The story behind the name',
  hero_ok:'✓ It meets every rule of an opportunity.',
  hero_wait:'Not an opportunity yet: a gap must hold for {n}+ hours before it counts (it can vanish fast).',
  hero_none:'No pair has a measured cost yet. Check back in an hour.',
@@ -228,7 +234,7 @@ en:{ w_cap:'Sized at most {cap} per side, {s}% of the smaller open interest, so 
  e1_h:'Funding',e1:'A perpetual contract never expires, so traders pay each other a small fee every hour (or 4h, 8h) to keep its price near the real price. When most traders are <b>short</b>, shorts pay longs. When most are <b>long</b>, longs pay shorts.',
  e2_h:'Why venues differ',e2:'Each exchange is its own crowd. On a big venue buyers and sellers balance out; on a small Phoenix market a few large sellers can push funding to −100% a year while Binance pays +11% for the same coin.',
  e3_h:'The trade',e3:'<b>Buy on Phoenix and sell the same amount elsewhere</b> (or the reverse). Price moves cancel out; you collect both funding payments. Example: $1,000 long JTO on Phoenix at −57%/yr (longs receive) and $1,000 short on a venue paying +11%/yr earns ~68%/yr, about $1.86 a day. It only pays if the gap <b>lasts</b> longer than the costs take to repay.',
- pairs_h:'Best pairs now',pairs_note:'Ranked by what the pair earns. A pair becomes an opportunity when the gap holds {h}+ hours and repays its cost within {d} days. Hover a column title for its meaning.',
+ pairs_h:'Best pairs now',pairs_note:'Ranked by what the pair earns. A pair becomes an opportunity when the gap holds {h}+ hours and repays its cost within {d} days. Hover a column title for its meaning. Sources: the Phoenix leg (funding and order book) comes from Phoenix\'s own API; the hedge leg\'s funding, open interest and spread come from CoinGecko, which also picks the venue (its funding is rounded to 3 decimals and was checked against each venue\'s API).',
  details:'Show details (funding per venue, costs, size)',details_note:'Gap = Phoenix funding minus the median of Binance and Hyperliquid. Costs are measured on the live Phoenix order book for $1,000 and $5,000, plus the hedge venue spread and taker fees on both legs.',
  hedge_h:'Can the other side take the size?',hedge_note:'For each candidate, CoinGecko compares the same coin on 15 venues (Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin and 8 decentralised ones) and picks the venue that pays the hedge the most. Spot depth = dollars needed to move the price 2% on the five deepest spot markets.',
  c_market:'Market',c_trade:'Trade',c_earns:'Earns a year',c_day:'Per $1,000 a day',c_payback:'Pays back in',c_open:'Open for',
@@ -252,7 +258,7 @@ en:{ w_cap:'Sized at most {cap} per side, {s}% of the smaller open interest, so 
  fed_pending:'Watching the Fed decision of {t} UTC on {n} open pairs; the score appears {h}h after the statement.',
  fed_row:'Fed {t}: holding made {hold} in the {h}h window; closing and reopening would have cost {flat}.',
  paper_since:'Running since {t} UTC.',paper_wait:'Starts with the first opportunity.',
- p_open:'Open positions',p_closed:'Closed trades',p_win:'Winners',p_real:'Realised P&L',p_unreal:'Open P&L',of:'of',
+ p_open:'Open positions',p_closed:'Closed trades',p_win:'Winners',p_real:'Realised P&L',p_unreal:'Open P&L (net of entry and exit costs)',paper_early:'Costs are paid up front and funding repays them over days, so new trades start negative. With no closed trades yet, this is a live test, not proof that the strategy pays.',of:'of',
  open_h:'Open',closed_h:'Closed',no_open:'No open positions.',no_closed:'No closed trades yet.',
  c_side:'Phoenix side',long:'Long',short:'Short',c_opened:'Opened',c_hours:'Hours',c_carry:'Pair earns now',c_fund:'Funding',c_drift:'Price drift',c_costs:'Costs',c_netnow:'Net if closed now',c_net:'Net',c_exit:'Exit',
  tip_drift:'Profit or loss from the two legs moving apart in price.',
@@ -338,12 +344,17 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, {s}% das posições abertas da pe
  sub:'Funding comparado a cada hora em 16 corretoras de perpétuos: a Phoenix e mais 8 descentralizadas (Hyperliquid, Aster, Lighter, Pacifica…), além de Binance, Bybit, OKX e mais 4. A diferença, há quanto tempo dura, quanto custa entrar e em quantos dias o custo se paga. Só leitura: nada aqui opera.',
  c_fits:'Cabe até, por lado',tip_fits:'O valor máximo por lado que este par aceita: no máximo {s}% das posições abertas da perna menor (uma posição maior muda o próprio funding que veio receber), e só tamanhos cujo custo, medido no livro de ofertas real da Phoenix, ainda se paga em até {d} dias.',
  tip_fits_dex:'O valor máximo por lado: no máximo {s}% das posições abertas da perna menor. Uma posição maior muda o próprio funding que veio receber.',
- cap_none:'cara demais',hero_fit:' Cabe até <b>{cap} por lado</b>; acima disso, o custo ou o tamanho do mercado come o ganho.',
+ cap_none:'cara demais',hero_fit:' Capacidade estimada: <b>{cap} por lado</b>; acima disso, o custo ou o tamanho do mercado come o ganho.',
  cap_total:'Somadas, as oportunidades de hoje cabem cerca de <b>{t} por lado</b>. Dinheiro além disso acabaria fechando as diferenças que veio ganhar.',
  cap_total_dex:'Somados, estes pares cabem cerca de <b>{t} por lado</b>.',
  hero_k:'Melhor par agora',
- hero:'Comprar <b>{sym}</b> na Phoenix e vender na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
- hero_s:'Vender <b>{sym}</b> na Phoenix e comprar na <b>{venue}</b>. Juntas rendem <b>~{apr}% ao ano</b>, cerca de <b>US$ {day} por dia para cada US$ 1.000</b>. Abrir e fechar custa {cost}%, pago em <b>{pb} dias</b>. A diferença dura há {h} horas.',
+ hero:'Comprar <b>{sym}</b> na Phoenix e vender na <b>{venue}</b>: cerca de <b>US$ {day} por dia para cada US$ 1.000 em cada perna</b> no funding atual (~{apr}% ao ano se as taxas se mantivessem; elas mudam). Abrir e fechar custa {cost}%, então o <b>retorno estimado do custo é em {pb} dias</b> no ritmo das últimas 24h. A diferença dura há {h} horas.',
+ hero_s:'Vender <b>{sym}</b> na Phoenix e comprar na <b>{venue}</b>: cerca de <b>US$ {day} por dia para cada US$ 1.000 em cada perna</b> no funding atual (~{apr}% ao ano se as taxas se mantivessem; elas mudam). Abrir e fechar custa {cost}%, então o <b>retorno estimado do custo é em {pb} dias</b> no ritmo das últimas 24h. A diferença dura há {h} horas.',
+ hero_risk:'Supõe o dinheiro já nas duas corretoras: custos de ponte e saque, margem e o risco de liquidação de cada perna não estão incluídos. O custo na Phoenix é medido no livro de ofertas ao vivo; taxas e spread da outra perna são estimados. Dados de {t} UTC.',
+ sol_k:'Melhor par 100% na Solana',sol_go:'Ver todos os pares só na Solana ↓',
+ sol_hero:'Comprado em <b>{sym}</b> na <b>{lv}</b>, vendido na <b>{sv}</b>, as duas na Solana: cerca de <b>US$ {day} por dia para cada US$ 1.000 em cada perna</b> (~{apr}% ao ano no funding atual), custo pago em cerca de {pb}, aberto há {h}.',
+ sol_none:'Nenhum par 100% na Solana (Phoenix + Pacifica) paga acima de 15% ao ano agora: elas têm poucas moedas em comum com tamanho suficiente. Todo par da Phoenix acima tem a perna Solana na Phoenix.',
+ story_s:'Por que “Ashfall”? A história do nome',
  hero_ok:'✓ Cumpre todas as regras de uma oportunidade.',
  hero_wait:'Ainda não é oportunidade: a diferença precisa durar {n}+ horas para contar (ela pode sumir rápido).',
  hero_none:'Nenhum par tem custo medido ainda. Volte em uma hora.',
@@ -367,7 +378,7 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, {s}% das posições abertas da pe
  e1_h:'Funding',e1:'Um contrato perpétuo nunca vence, então os traders pagam uns aos outros uma pequena taxa a cada hora (ou 4h, 8h) para manter o preço perto do preço real. Quando a maioria está <b>vendida</b>, os vendidos pagam os comprados. Quando a maioria está <b>comprada</b>, os comprados pagam os vendidos.',
  e2_h:'Por que as corretoras diferem',e2:'Cada corretora é uma multidão diferente. Numa grande, compradores e vendedores se equilibram; num mercado pequeno da Phoenix, poucos vendedores grandes levam o funding a −100% ao ano enquanto a Binance paga +11% pela mesma moeda.',
  e3_h:'A operação',e3:'<b>Comprar na Phoenix e vender o mesmo valor em outra corretora</b> (ou o contrário). A variação de preço se anula; você recebe os dois fundings. Exemplo: US$ 1.000 comprado em JTO na Phoenix a −57%/ano (comprados recebem) e US$ 1.000 vendido numa corretora pagando +11%/ano rendem ~68%/ano, cerca de US$ 1,86 por dia. Só compensa se a diferença <b>durar</b> mais que o tempo para pagar os custos.',
- pairs_h:'Melhores pares agora',pairs_note:'Ordenados pelo que o par rende. Um par vira oportunidade quando a diferença dura {h}+ horas e paga o custo em até {d} dias. Passe o mouse no título de uma coluna para ver o que ela significa.',
+ pairs_h:'Melhores pares agora',pairs_note:'Ordenados pelo que o par rende. Um par vira oportunidade quando a diferença dura {h}+ horas e paga o custo em até {d} dias. Passe o mouse no título de uma coluna para ver o que ela significa. Fontes: a perna da Phoenix (funding e livro de ofertas) vem da API da própria Phoenix; o funding, as posições abertas e o spread da perna de proteção vêm da CoinGecko, que também escolhe a corretora (o funding dela é arredondado em 3 casas e foi conferido com a API de cada corretora).',
  details:'Ver detalhes (funding por corretora, custos, tamanho)',details_note:'Diferença = funding da Phoenix menos a mediana de Binance e Hyperliquid. Os custos são medidos no livro de ofertas real da Phoenix para US$ 1.000 e US$ 5.000, mais o spread da corretora de proteção e as taxas nas duas pernas.',
  hedge_h:'O outro lado aguenta o tamanho?',hedge_note:'Para cada candidato, a CoinGecko compara a mesma moeda em 15 corretoras (Binance, Bybit, OKX, Bitget, Gate, MEXC, KuCoin e 8 descentralizadas) e escolhe a que mais paga a proteção. Profundidade à vista = dólares para mover o preço 2% nos cinco mercados à vista mais profundos.',
  c_market:'Mercado',c_trade:'Operação',c_earns:'Rende ao ano',c_day:'Por US$ 1.000 ao dia',c_payback:'Paga o custo em',c_open:'Aberta há',
@@ -391,7 +402,7 @@ pt:{ w_cap:'Tamanho limitado a {cap} por lado, {s}% das posições abertas da pe
  fed_pending:'Acompanhando a decisão do FED de {t} UTC com {n} pares abertos; o placar sai {h}h depois do comunicado.',
  fed_row:'FED {t}: manter rendeu {hold} na janela de {h}h; fechar e reabrir teria custado {flat}.',
  paper_since:'Rodando desde {t} UTC.',paper_wait:'Começa com a primeira oportunidade.',
- p_open:'Posições abertas',p_closed:'Operações fechadas',p_win:'Vencedoras',p_real:'Resultado realizado',p_unreal:'Resultado em aberto',of:'de',
+ p_open:'Posições abertas',p_closed:'Operações fechadas',p_win:'Vencedoras',p_real:'Resultado realizado',p_unreal:'Resultado em aberto (já com custos de entrada e saída)',paper_early:'Os custos são pagos no início e o funding os devolve ao longo de dias, então operações novas começam no negativo. Sem operações fechadas ainda, isto é um teste ao vivo, não prova de que a estratégia paga.',of:'de',
  open_h:'Abertas',closed_h:'Fechadas',no_open:'Nenhuma posição aberta.',no_closed:'Nenhuma operação fechada ainda.',
  c_side:'Lado Phoenix',long:'Comprado',short:'Vendido',c_opened:'Aberta em',c_hours:'Horas',c_carry:'Par rende agora',c_fund:'Funding',c_drift:'Diferença de preço',c_costs:'Custos',c_netnow:'Líquido se fechar agora',c_net:'Líquido',c_exit:'Saída',
  tip_drift:'Lucro ou prejuízo das duas pernas se afastando no preço.',
@@ -557,7 +568,11 @@ function render(){
  if(best){hero.innerHTML=tr(best.side==='Long Phoenix'?'hero':'hero_s',{sym:best.symbol,venue:best.hedge_venue||'—',apr:num(best.carry_avg24,0),
    day:num(perDay(best.carry_avg24),2),cost:num(best.cost_1k,2),pb:num(best.payback_days,1),h:best.hours_open})+(best.capacity_usd>0?tr('hero_fit',{cap:usd(best.capacity_usd)+(best.capacity_by==='ladder'?'+':'')}):'')
    +(()=>{const k=D.paper.closed.filter(c=>c.symbol===best.symbol);return k.length?tr(k.length===1?'hero_book1':'hero_book',{k:k.length,pnl:money(k.reduce((a,c)=>a+c.pnl,0)).text}):''})();
-  hw.textContent=best.opportunity?tr('hero_ok'):tr('hero_wait',{n:R.min_hours})}else{hero.textContent=tr('hero_none');hw.textContent=''}
+  hw.textContent=best.opportunity?tr('hero_ok'):tr('hero_wait',{n:R.min_hours});el('div',{},hw,tr('hero_risk',{t:D.last_hour||'—'}))}else{hero.textContent=tr('hero_none');hw.textContent=''}
+ {const sp=((D.dex||{}).pairs||[]).filter(p=>p.solana).sort((a,b)=>b.carry_avg-a.carry_avg)[0],sh=document.getElementById('sol-hero'),sw=document.getElementById('sol-warn');sw.replaceChildren();
+  if(sp){sh.innerHTML=tr('sol_hero',{sym:sp.symbol.replace(/[-_](PERP|USDT|USDC|USD).*$/,''),lv:sp.long_venue,sv:sp.short_venue,day:num(perDay(sp.carry_avg),2),apr:num(sp.carry_avg,0),pb:sp.payback_days==null?'—':num(sp.payback_days,1)+' '+tr('d'),h:hrs(sp.hours_open)})}
+  else sh.textContent=tr('sol_none');
+  const a=el('a',{href:'#dex-card'},sw,tr('sol_go'));a.addEventListener('click',()=>{const c=document.getElementById('dex-sol');if(!c.checked){c.checked=true;render()}})}
  // tiles
  const ti=document.getElementById('tiles');ti.replaceChildren();const g=D.global_now||{};
  for(const [k,v] of [['t_markets',D.markets.length],['t_hours',D.hours],['t_opps',opps.length],['t_turb',turbs.length],['t_dom',g.btc_dominance!=null?num(g.btc_dominance,1)+'%':'—']]){
@@ -682,7 +697,7 @@ function render(){
   [tr('c_hspr'),r=>r.hedge_spread_pct==null?'—':num(r.hedge_spread_pct,3)+'%',tr('tip_hspr')],[tr('c_up'),r=>usd(r.spot_up_usd),tr('tip_depth')],[tr('c_down'),r=>usd(r.spot_down_usd),tr('tip_depth')],
   [tr('c_oi'),r=>usd(r.oi_usd),tr('tip_oi')]],tr('no_cand'));
  // paper
- const P=D.paper;document.getElementById('paper-note').textContent=tr('paper_note',{n:P.notional.toLocaleString(LOC()),x:P.exit_apr,h:P.exit_h,s:P.slow_h??P.exit_h,d:P.max_days,e:P.entry_h})+(P.started?tr('paper_since',{t:P.started}):tr('paper_wait'));
+ const P=D.paper;document.getElementById('paper-note').textContent=tr('paper_note',{n:P.notional.toLocaleString(LOC()),x:P.exit_apr,h:P.exit_h,s:P.slow_h??P.exit_h,d:P.max_days,e:P.entry_h})+(P.started?tr('paper_since',{t:P.started}):tr('paper_wait'))+(P.closed.length?'':' '+tr('paper_early'));
  {const pt=document.getElementById('paper-tiles');pt.replaceChildren();const real=P.closed.reduce((a,c)=>a+c.pnl,0),
   unreal=P.open.reduce((a,p)=>a+p.funding+p.price_pnl-p.entry_cost-p.exit_cost,0),wins=P.closed.filter(c=>c.pnl>0).length;
   for(const [k,v] of [['p_open',P.open.length],['p_closed',P.closed.length],['p_win',P.closed.length?wins+' '+tr('of')+' '+P.closed.length:'—'],['p_real',money(real).text],['p_unreal',money(unreal).text]]){

@@ -27,6 +27,9 @@ Market data provided by [CoinGecko](https://www.coingecko.com/en/api); on-chain 
 4. **No account needed**: the same trade across 9 DEXes, with a filter for pairs fully on Solana.
 5. **Paper carry book**: simulated trades opened by those rules and marked every hour. It is a live test, not proof.
 
+To run it yourself without an API key or any waiting: `RADAR_DATA_DIR=sample python -m radar.report` builds the
+full dashboard from a real 48-hour snapshot (see [Run it](#run-it)).
+
 ### Funding in one paragraph
 
 A perpetual contract never expires, so traders pay each other a small fee every hour (or every 8h) to keep its
@@ -300,7 +303,18 @@ under the Fed card as historical data, not advice; the paper book scores hold vs
 
 ## Run it
 
-Python 3.12 (what production runs). A free CoinGecko Demo key is enough (`COINGECKO_PLAN=demo`); `FRED_API_KEY` (free) is only needed
+**See the full dashboard in one minute, offline and without any key.** `sample/` holds a real 48-hour snapshot
+from the production VM (11–13 Dec 2026), so persistence, the *✓ opportunity* flags and the paper book are all there:
+
+```bash
+pip install -r requirements.txt
+RADAR_DATA_DIR=sample python -m radar.report    # -> site/index.html, open it in a browser
+```
+
+On Windows PowerShell: `$env:RADAR_DATA_DIR="sample"; python -m radar.report`. Because the snapshot holds 48 hours,
+"Open for" stops at 48 h, where the live site counts from 7 Dec.
+
+**Collect your own data:** Python 3.12 (what production runs). A free CoinGecko Demo key is enough (`COINGECKO_PLAN=demo`); `FRED_API_KEY` (free) is only needed
 for the Fed card.
 
 ```bash

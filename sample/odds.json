@@ -1,0 +1,76 @@
+{
+ "fed": {
+  "title": "Fed decision in Jan 2027?",
+  "close_utc": "2027-01-27T18:59:00Z",
+  "kalshi": [
+   {
+    "label": "Hike 25bps",
+    "p": 0.745
+   },
+   {
+    "label": "Fed maintains rate",
+    "p": 0.235
+   },
+   {
+    "label": "Hike >25bps",
+    "p": 0.025
+   },
+   {
+    "label": "Cut >25bps",
+    "p": 0.01
+   },
+   {
+    "label": "Cut 25bps",
+    "p": 0.01
+   }
+  ],
+  "kalshi_volume": 2484725,
+  "polymarket": [
+   {
+    "label": "25 bps increase",
+    "p": 0.775
+   },
+   {
+    "label": "No change",
+    "p": 0.205
+   },
+   {
+    "label": "50+ bps increase",
+    "p": 0.011
+   },
+   {
+    "label": "50+ bps decrease",
+    "p": 0.006
+   },
+   {
+    "label": "25 bps decrease",
+    "p": 0.006
+   }
+  ],
+  "polymarket_volume": 14013924
+ },
+ "data": {
+  "CPI": {
+   "title": "CPI in December",
+   "close_utc": "2027-01-13T13:29:00Z",
+   "median": -0.09,
+   "volume": 623723,
+   "unit": "%"
+  },
+  "Payrolls": {
+   "title": "Jobs numbers in Dec 2026?",
+   "close_utc": "2027-01-08T13:29:00Z",
+   "median": 82.5,
+   "volume": 15336,
+   "unit": "k"
+  },
+  "U3": {
+   "title": "Unemployment rate in Dec 2026",
+   "close_utc": "2027-01-08T13:29:00Z",
+   "median": 3.96,
+   "volume": 11021,
+   "unit": "%"
+  }
+ },
+ "at": "2026-12-13T20:32:49.287110+00:00"
+}

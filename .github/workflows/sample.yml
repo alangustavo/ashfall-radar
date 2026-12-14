@@ -1,0 +1,37 @@
+name: Build dashboard from the offline sample
+
+# Proves the radar builds from a clean machine with no API key: the 48-hour snapshot in sample/ is enough.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Build the dashboard (no API key, no network data)
+        env:
+          RADAR_DATA_DIR: sample
+        run: python -m radar.report
+      - name: Check the page was written
+        run: |
+          test -s site/index.html
+          ls -l site
+          grep -c "<table" site/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radar-dashboard-from-sample
+          path: site/
+          retention-days: 30

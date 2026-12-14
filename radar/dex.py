@@ -11,6 +11,7 @@ exact funding rate comes from the venue itself because Coingecko rounds to 3 dec
 hourly venue (checked in research/validate_dex.py).
 """
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from .config import HOURS_PER_YEAR
 from .http import get_json
@@ -60,10 +61,27 @@ def _paradex():
             if x.get('funding_rate') not in (None, '')}
 
 
+def _dydx_settled(ticker, hours=8):
+    """Mean of the last settled hourly rates. dYdX settles 0 in many hours (premium inside its band), and
+    nextFundingRate is a running average that restarts every hour, so one reading of either is noisy."""
+    rows = get_json(f'https://indexer.dydx.trade/v4/historicalFunding/{ticker}', params={'limit': hours},
+                    tries=2, timeout=8)['historicalFunding']
+    return sum(float(r['rate']) for r in rows) / len(rows) if rows else None
+
+
 def _dydx():
-    return {k: (float(m['nextFundingRate']), 1.0)
-            for k, m in get_json('https://indexer.dydx.trade/v4/perpetualMarkets')['markets'].items()
-            if m.get('status') == 'ACTIVE'}
+    markets = {k: m for k, m in get_json('https://indexer.dydx.trade/v4/perpetualMarkets')['markets'].items()
+               if m.get('status') == 'ACTIVE'}
+    settled = {}
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futures = {pool.submit(_dydx_settled, k): k for k in markets}
+        for f in as_completed(futures):
+            try:
+                settled[futures[f]] = f.result()
+            except Exception as e:                               # noqa: BLE001 -- fall back to the predicted rate
+                log.warning(f'dYdX funding {futures[f]}: {type(e).__name__}')
+    return {k: (settled[k] if settled.get(k) is not None else float(m['nextFundingRate']), 1.0)
+            for k, m in markets.items()}
 
 
 def _orderly():

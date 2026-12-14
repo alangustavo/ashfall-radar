@@ -213,6 +213,8 @@ symbol and checks that the venue's rate rounds to CoinGecko's value:
 
 The rest differ by a few hundredths of a percent: the rates move between CoinGecko's snapshot and ours. Because
 CoinGecko rounds to 3 decimals (8.8%/yr on an hourly venue), the radar uses each DEX's own rate.
+For dYdX that is the mean of its last 8 settled hourly rates: dYdX settles 0 in many hours and its predicted
+rate restarts every hour, so a single reading is noisy.
 Left out on purpose: GMX (pool-based, borrow fee on top of funding), Variational (request-for-quote), edgeX
 (its public API answers with the web site), ApeX (no bulk market data).
 
